@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="280" viewBox="0 0 480 280" role="img" aria-label="Three overlapping shapes">
+  <rect width="480" height="280" fill="#f7f7f5"/>
+  <circle cx="170" cy="140" r="78" fill="#3d7ea6" fill-opacity="0.9"/>
+  <rect x="210" y="70" width="140" height="140" rx="12" fill="#e8a838" fill-opacity="0.9"/>
+  <polygon points="320,210 400,90 460,210" fill="#c45c4a" fill-opacity="0.9"/>
+</svg>

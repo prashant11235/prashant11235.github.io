@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Geometric bars">
+  <rect width="320" height="200" fill="#fafafa"/>
+  <rect x="40" y="40" width="40" height="120" fill="#2a9d8f"/>
+  <rect x="100" y="80" width="40" height="80" fill="#e9c46a"/>
+  <rect x="160" y="55" width="40" height="105" fill="#f4a261"/>
+  <rect x="220" y="30" width="40" height="130" fill="#e76f51"/>
+</svg>

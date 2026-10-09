@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{page_title}}</title>
+  <meta name="description" content="{{page_description}}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{css_tokens}}">
+  <link rel="stylesheet" href="{{css_base}}">
+  <link rel="stylesheet" href="{{css_pygments}}">
+  <link rel="alternate" type="application/rss+xml" title="{{site_title}}" href="{{base_url}}/feed.xml">
+  {{extra_head}}
+</head>
+<body class="{{body_class}}">
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="site-brand" href="{{home_url}}">{{site_title}}</a>
+      <nav class="nav-links" aria-label="Primary">
+        {{nav_links}}
+      </nav>
+      <div class="nav-social">
+        {{social_links}}
+      </div>
+    </div>
+  </header>
+  <main class="site-main">
+    {{content}}
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>{{footer_text}}</span>
+    </div>
+  </footer>
+</body>
+</html>

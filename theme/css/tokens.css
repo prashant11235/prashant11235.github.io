@@ -1,0 +1,30 @@
+/* Generated from theme/theme.yaml — do not edit by hand. */
+:root {
+  --font-body: "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-size-root: 17px;
+  --font-weight-normal: 400;
+  --font-weight-bold: 700;
+  --line-height: 1.65;
+  --color-bg: #ffffff;
+  --color-text: #212529;
+  --color-muted: #6c757d;
+  --color-link: #191918;
+  --color-border: #dee2e6;
+  --color-nav-bg: #191918;
+  --color-nav-text: #f8f9fa;
+  --color-nav-muted: #adb5bd;
+  --color-code-bg: #f4f4f4;
+  --color-code-inline-bg: #f0f0f0;
+  --color-callout-note-border: #0d6efd;
+  --color-callout-note-bg: #f0f6ff;
+  --color-callout-important-border: #6f42c1;
+  --color-callout-important-bg: #f6f0ff;
+  --color-callout-warning-border: #fd7e14;
+  --color-callout-warning-bg: #fff6ec;
+  --content-width: 42rem;
+  --toc-width: 14rem;
+  --page-padding: 1.25rem;
+  --nav-height: 3.25rem;
+  --max-page-width: 64rem;
+}

@@ -1,0 +1,31 @@
+# Design tokens. Rebuild after editing — tokens.css is generated from this file.
+# Typography
+font_body: '"Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
+font_mono: 'SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'
+font_size_root: "17px"
+font_weight_normal: "400"
+font_weight_bold: "700"
+line_height: "1.65"
+# Colors
+color_bg: "#ffffff"
+color_text: "#212529"
+color_muted: "#6c757d"
+color_link: "#191918"
+color_border: "#dee2e6"
+color_nav_bg: "#191918"
+color_nav_text: "#f8f9fa"
+color_nav_muted: "#adb5bd"
+color_code_bg: "#f4f4f4"
+color_code_inline_bg: "#f0f0f0"
+color_callout_note_border: "#0d6efd"
+color_callout_note_bg: "#f0f6ff"
+color_callout_important_border: "#6f42c1"
+color_callout_important_bg: "#f6f0ff"
+color_callout_warning_border: "#fd7e14"
+color_callout_warning_bg: "#fff6ec"
+# Layout (content column ~42rem; TOC sits beside it on wide screens)
+content_width: "42rem"
+toc_width: "14rem"
+page_padding: "1.25rem"
+nav_height: "3.25rem"
+max_page_width: "64rem"

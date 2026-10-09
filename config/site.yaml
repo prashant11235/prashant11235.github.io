@@ -1,0 +1,22 @@
+# Site identity and navigation. Edit freely; rebuild after changes.
+title: "Notes"
+description: "A small static blog of notes, diagrams, and experiments."
+author: "Your Name"
+language: "en"
+# Empty string for a user/org site (username.github.io).
+# For a project site set to "/repo-name" with no trailing slash.
+base_url: ""
+
+nav:
+  - title: Home
+    href: /
+  - title: About
+    href: /about.html
+
+social:
+  - title: GitHub
+    href: https://github.com/
+    icon: github
+  - title: RSS
+    href: /feed.xml
+    icon: rss
