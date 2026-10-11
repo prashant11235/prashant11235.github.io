@@ -5,14 +5,12 @@ author: "Your Name"
 language: "en"
 # Empty string for a user/org site (username.github.io).
 # For a project site set to "/repo-name" with no trailing slash.
-base_url: ""
-
+base_url: "https://prashant11235.github.io/"
 nav:
   - title: Home
     href: /
   - title: About
     href: /about.html
-
 social:
   - title: GitHub
     href: https://github.com/
