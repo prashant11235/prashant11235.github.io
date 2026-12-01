@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14">
+  <title>Lattice of cuboids for the dimensions country and device, with the row counts stored for tenants 1 to 20 over 366 days</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#667789"/></marker>
+  </defs>
+  <rect width="760" height="420" fill="#ffffff"/>
+  <g stroke="#667789" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M330 96 L218 160"/>
+    <path d="M430 96 L542 160"/>
+    <path d="M218 232 L330 296"/>
+    <path d="M542 232 L430 296"/>
+  </g>
+  <g>
+    <rect x="260" y="30" width="240" height="66" rx="8" fill="#e8f0fe" stroke="#2f6fd1" stroke-width="1.6"/>
+    <text x="380" y="56" text-anchor="middle" font-weight="600">tenant, day, country, device</text>
+    <text x="380" y="80" text-anchor="middle" fill="#2c3e50">1,170,923 rows  (mask 0)</text>
+
+    <rect x="60" y="160" width="300" height="72" rx="8" fill="#eef7ee" stroke="#3a8a3a" stroke-width="1.6"/>
+    <text x="210" y="186" text-anchor="middle" font-weight="600">tenant, day, country</text>
+    <text x="210" y="206" text-anchor="middle" fill="#2c3e50">292,800 rows  (mask 2, device rolled up)</text>
+
+    <rect x="400" y="160" width="300" height="72" rx="8" fill="#eef7ee" stroke="#3a8a3a" stroke-width="1.6"/>
+    <text x="550" y="186" text-anchor="middle" font-weight="600">tenant, day, device</text>
+    <text x="550" y="206" text-anchor="middle" fill="#2c3e50">29,280 rows  (mask 1, country rolled up)</text>
+
+    <rect x="260" y="296" width="240" height="66" rx="8" fill="#fff4e5" stroke="#d98a1f" stroke-width="1.6"/>
+    <text x="380" y="322" text-anchor="middle" font-weight="600">tenant, day</text>
+    <text x="380" y="346" text-anchor="middle" fill="#2c3e50">7,320 rows  (mask 3)</text>
+  </g>
+  <text x="380" y="396" text-anchor="middle" fill="#55657a" font-size="12.5">Measured on tenants 1 to 20, 8.8 million of the 80 million synthetic events. Arrows point toward coarser cuboids.</text>
+</svg>
