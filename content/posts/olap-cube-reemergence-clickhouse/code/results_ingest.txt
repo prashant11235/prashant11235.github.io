@@ -1,4 +1,0 @@
-no rollup {'rows': 10002103, 'seconds': [8.0, 7.7, 7.6], 'median_s': 7.7}
-MV, grain (tenant,day,country,device), uniq {'rows': 10002103, 'seconds': [31.4, 30.9, 31.3], 'median_s': 31.3}
-MV, grain (tenant,day), uniqCombined(12) {'rows': 10002103, 'seconds': [14.0, 14.1, 13.6], 'median_s': 14.0}
-projection, grain (tenant,day,country,device) {'rows': 10002103, 'seconds': [20.2, 20.2, 20.8], 'median_s': 20.2}

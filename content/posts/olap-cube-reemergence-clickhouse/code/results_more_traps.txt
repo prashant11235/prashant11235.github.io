@@ -1,7 +1,0 @@
-Received exception from server (version 26.12.1):
-Code: 395. DB::Exception: Received from localhost:9000. DB::Exception: boom: while executing 'FUNCTION throwIf(equals(__table1.v, 777_UInt16) :: 0, 'boom'_String :: 3) -> throwIf(equals(__table1.v, 777_UInt16), 'boom'_String) UInt8 : 2': while pushin
-(query: INSERT INTO trap.s2 FORMAT Values)
-   ┌─t─────────────────────────────────────┬─n─┐
-1. │ rollup rows                           │ 2 │
-2. │ source rows (ids 1,2 ok; id 3 failed) │ 3 │
-   └───────────────────────────────────────┴───┘
