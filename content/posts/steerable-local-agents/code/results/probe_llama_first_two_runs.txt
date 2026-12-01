@@ -1,0 +1,25 @@
+### run 1 (default batch; the first requests after the server started)
+== 1. cold prompt, then the same conversation with a steer appended
+first call (cold)                              cache_n=    0 prompt_n= 2675 prompt_ms= 23949.8 first_token=23.99s
+steer appended, cache_prompt=true              cache_n= 2698 prompt_n=   16 prompt_ms=   134.5 first_token=0.14s
+same request, cache_prompt=false               cache_n=    0 prompt_n= 2714 prompt_ms=  6751.1 first_token=6.76s
+
+== 2. cancel mid-stream, then replay with the partial reply + a steer
+slot idle 0.05s after the client disconnected (partial reply: 122 chars)
+replay with partial reply + steer              cache_n= 2701 prompt_n=   18 prompt_ms=   143.3 first_token=0.15s
+
+== 3. cancel during prompt processing
+slot was busy at cancel: True; idle 4.63s after cancel
+
+### run 2 (same server; 'cold' call hit the cache left by run 1)
+== 1. cold prompt, then the same conversation with a steer appended
+first call (cold)                              cache_n= 2662 prompt_n=   13 prompt_ms=   160.4 first_token=0.29s
+steer appended, cache_prompt=true              cache_n= 2698 prompt_n=   16 prompt_ms=  1019.9 first_token=1.03s
+same request, cache_prompt=false               cache_n=    0 prompt_n= 2714 prompt_ms=  6773.1 first_token=6.78s
+
+== 2. cancel mid-stream, then replay with the partial reply + a steer
+slot idle 0.05s after the client disconnected (partial reply: 114 chars)
+replay with partial reply + steer              cache_n= 2701 prompt_n=   18 prompt_ms=   161.7 first_token=0.17s
+
+== 3. cancel during prompt processing
+slot was busy at cancel: True; idle 6.94s after cancel

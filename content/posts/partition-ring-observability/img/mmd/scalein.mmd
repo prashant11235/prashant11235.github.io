@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    participant Op as Rollout operator
+    participant I as Ingester owning partition 7
+    participant R as Partition ring
+    participant D as Distributors
+    participant Q as Queriers
+    participant S as Object storage
+
+    Op->>I: prepare delayed downscale
+    I->>R: partition 7 ACTIVE to INACTIVE
+    R-->>D: new snapshot, partition 7 no longer receives writes
+    R-->>Q: partition 7 still read, via lookback and INACTIVE rule
+    Q->>I: reads continue while recent data exists only on the ingester
+    Note over Op,S: wait until that data is queryable from object storage
+    Op->>I: prepare shutdown
+    I->>R: remove owner entry
+    I->>R: remove partition 7 if no owners remain
+    Op->>I: terminate pod
+    Q->>S: the same data now comes from store-gateways

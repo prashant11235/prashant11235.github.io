@@ -1,0 +1,20 @@
+Q1 big tenant, 90 days, daily series
+   raw scan {'server_median_ms': 210.0, 'read_rows': 3416064, 'read_mb': 75.2, 'peak_mem_mb': 54.1, 'used_projection': False, 'wall_median_ms': 212.6}
+   MV rollup {'server_median_ms': 225.0, 'read_rows': 32768, 'read_mb': 8.5, 'peak_mem_mb': 100.2, 'used_projection': False, 'wall_median_ms': 225.5, 'max_rel_diff_vs_raw': 0.00214}
+   projection {'server_median_ms': 211.0, 'read_rows': 32768, 'read_mb': 9.0, 'peak_mem_mb': 107.1, 'used_projection': True, 'wall_median_ms': 215.1, 'max_rel_diff_vs_raw': 0.00237}
+Q2 big tenant, 365 days, top countries
+   raw scan {'server_median_ms': 675.0, 'read_rows': 13729792, 'read_mb': 315.8, 'peak_mem_mb': 48.1, 'used_projection': False, 'wall_median_ms': 676.3}
+   MV rollup {'server_median_ms': 454.0, 'read_rows': 106496, 'read_mb': 27.8, 'peak_mem_mb': 175.2, 'used_projection': False, 'wall_median_ms': 459.8, 'max_rel_diff_vs_raw': 0.00068}
+   projection {'server_median_ms': 642.0, 'read_rows': 106496, 'read_mb': 29.5, 'peak_mem_mb': 117.6, 'used_projection': True, 'wall_median_ms': 638.5, 'max_rel_diff_vs_raw': 0.00084}
+Q3 all tenants, 365 days, by device
+   raw scan {'server_median_ms': 2702.0, 'read_rows': 80000000, 'read_mb': 1680.0, 'peak_mem_mb': 9.0, 'used_projection': False, 'wall_median_ms': 2703.4}
+   MV rollup {'server_median_ms': 3048.0, 'read_rows': 10784447, 'read_mb': 2793.2, 'peak_mem_mb': 75.2, 'used_projection': False, 'wall_median_ms': 3053.3, 'max_rel_diff_vs_raw': 0.00057}
+   projection {'server_median_ms': 3302.0, 'read_rows': 10784447, 'read_mb': 2965.7, 'peak_mem_mb': 77.2, 'used_projection': True, 'wall_median_ms': 3303.2, 'max_rel_diff_vs_raw': 0.00029}
+Q4 small tenant, 30 days, daily series
+   raw scan {'server_median_ms': 5.0, 'read_rows': 32768, 'read_mb': 0.7, 'peak_mem_mb': 5.5, 'used_projection': False, 'wall_median_ms': 6.1}
+   MV rollup {'server_median_ms': 7.0, 'read_rows': 24576, 'read_mb': 4.8, 'peak_mem_mb': 5.5, 'used_projection': False, 'wall_median_ms': 8.0, 'max_rel_diff_vs_raw': 0.0}
+   projection {'server_median_ms': 9.0, 'read_rows': 24576, 'read_mb': 6.8, 'peak_mem_mb': 5.5, 'used_projection': True, 'wall_median_ms': 10.1, 'max_rel_diff_vs_raw': 0.0}
+Q5 big tenant, 30 days, iOS only, daily
+   raw scan {'server_median_ms': 53.0, 'read_rows': 1155072, 'read_mb': 26.4, 'peak_mem_mb': 7.1, 'used_projection': False, 'wall_median_ms': 53.9}
+   MV rollup {'server_median_ms': 60.0, 'read_rows': 16384, 'read_mb': 4.3, 'peak_mem_mb': 36.2, 'used_projection': False, 'wall_median_ms': 61.8, 'max_rel_diff_vs_raw': 0.00195}
+   projection {'server_median_ms': 74.0, 'read_rows': 16384, 'read_mb': 4.5, 'peak_mem_mb': 35.0, 'used_projection': True, 'wall_median_ms': 77.0, 'max_rel_diff_vs_raw': 0.00182}

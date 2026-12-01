@@ -1,0 +1,37 @@
+package main
+
+import (
+	"fmt"
+	"math/rand"
+	"testing"
+
+	"github.com/grafana/dskit/ring"
+)
+
+func TestInactiveDest(t *testing.T) {
+	for _, tc := range []struct{ n int; off int32 }{{5, 4}, {5, 0}, {16, 15}, {16, 7}} {
+		st := active(tc.n)
+		st[tc.off] = ring.PartitionInactive
+		in := buildRing(st)
+		full := buildRing(active(tc.n))
+		rng := rand.New(rand.NewSource(4))
+		dest := map[int32]int{}
+		moved := 0
+		for i := 0; i < 1000000; i++ {
+			k := rng.Uint32()
+			a, _ := full.ActivePartitionForKey(k)
+			b, _ := in.ActivePartitionForKey(k)
+			if a != b {
+				moved++
+				dest[b]++
+			}
+		}
+		fmt.Printf("N=%d inactive=%d moved=%.2f%% dest:", tc.n, tc.off, float64(moved)/10000)
+		for p := int32(0); p < int32(tc.n); p++ {
+			if dest[p] > 0 {
+				fmt.Printf(" p%d=%.1f%%", p, 100*float64(dest[p])/float64(moved))
+			}
+		}
+		fmt.Println()
+	}
+}

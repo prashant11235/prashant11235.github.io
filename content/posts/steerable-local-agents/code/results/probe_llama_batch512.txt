@@ -1,0 +1,11 @@
+== 1. cold prompt, then the same conversation with a steer appended
+first call (cold)                              cache_n=    0 prompt_n= 2708 prompt_ms= 25164.6 first_token=25.19s
+steer appended, cache_prompt=true              cache_n= 2731 prompt_n=   16 prompt_ms=  3038.8 first_token=3.05s
+same request, cache_prompt=false               cache_n=    0 prompt_n= 2747 prompt_ms=  7174.0 first_token=7.18s
+
+== 2. cancel mid-stream, then replay with the partial reply + a steer
+slot idle 0.03s after the client disconnected (partial reply: 120 chars)
+replay with partial reply + steer              cache_n= 2734 prompt_n=   18 prompt_ms=   136.1 first_token=0.14s
+
+== 3. cancel during prompt processing
+slot was busy at cancel: True; idle 1.78s after cancel

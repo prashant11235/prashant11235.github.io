@@ -1,0 +1,10 @@
+   ┌─rollup────────────────────────────────────┬─────rows─┐
+1. │ raw events                                │ 80000000 │ -- 80.00 million
+2. │ tenant, day                               │    73200 │
+3. │ tenant, day, device, event_type           │  1756769 │ -- 1.76 million
+4. │ tenant, hour, country, device, event_type │ 65787974 │ -- 65.79 million
+5. │ tenant, day, country, device, event_type  │ 30296552 │ -- 30.30 million
+6. │ tenant, day, path (high cardinality)      │ 79993486 │ -- 79.99 million
+7. │ tenant, day, country                      │  2926193 │ -- 2.93 million
+8. │ tenant, day, user_id (very high)          │ 79756914 │ -- 79.76 million
+   └───────────────────────────────────────────┴──────────┘

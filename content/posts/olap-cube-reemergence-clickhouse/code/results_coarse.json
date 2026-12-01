@@ -1,0 +1,234 @@
+{
+ "timings": {
+  "S1 tenant 1, 90 days, per day | count+sum | raw": {
+   "server_median_ms": 18.0,
+   "read_rows": 3416064,
+   "read_mb": 34.2,
+   "peak_mem_mb": 3.4,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | count+sum | r_tenant_day": {
+   "server_median_ms": 3.0,
+   "read_rows": 3233,
+   "read_mb": 0.1,
+   "peak_mem_mb": 3.4,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | uniq | raw": {
+   "server_median_ms": 64.0,
+   "read_rows": 3416064,
+   "read_mb": 47.7,
+   "peak_mem_mb": 52.8,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | uniq | r_tenant_day": {
+   "server_median_ms": 95.0,
+   "read_rows": 3233,
+   "read_mb": 0.3,
+   "peak_mem_mb": 138.0,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | uniqCombined(12) | raw": {
+   "server_median_ms": 42.0,
+   "read_rows": 3416064,
+   "read_mb": 47.8,
+   "peak_mem_mb": 3.2,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | uniqCombined(12) | r_tenant_day": {
+   "server_median_ms": 5.0,
+   "read_rows": 3233,
+   "read_mb": 0.3,
+   "peak_mem_mb": 15.1,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | uniqHLL12 | raw": {
+   "server_median_ms": 40.0,
+   "read_rows": 3416064,
+   "read_mb": 47.8,
+   "peak_mem_mb": 3.2,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | uniqHLL12 | r_tenant_day": {
+   "server_median_ms": 6.0,
+   "read_rows": 3233,
+   "read_mb": 0.5,
+   "peak_mem_mb": 15.0,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | p95 tdigest | raw": {
+   "server_median_ms": 48.0,
+   "read_rows": 3416064,
+   "read_mb": 34.2,
+   "peak_mem_mb": 5.0,
+   "used_projection": false
+  },
+  "S1 tenant 1, 90 days, per day | p95 tdigest | r_tenant_day": {
+   "server_median_ms": 8.0,
+   "read_rows": 3233,
+   "read_mb": 0.5,
+   "peak_mem_mb": 15.1,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | count+sum | raw": {
+   "server_median_ms": 65.0,
+   "read_rows": 13729792,
+   "read_mb": 137.3,
+   "peak_mem_mb": 1.3,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | count+sum | r_tenant_day": {
+   "server_median_ms": 3.0,
+   "read_rows": 12364,
+   "read_mb": 0.2,
+   "peak_mem_mb": 1.3,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | uniq | raw": {
+   "server_median_ms": 122.0,
+   "read_rows": 13729792,
+   "read_mb": 192.2,
+   "peak_mem_mb": 3.4,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | uniq | r_tenant_day": {
+   "server_median_ms": 188.0,
+   "read_rows": 12364,
+   "read_mb": 1.3,
+   "peak_mem_mb": 143.0,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | uniqCombined(12) | raw": {
+   "server_median_ms": 102.0,
+   "read_rows": 13729792,
+   "read_mb": 192.2,
+   "peak_mem_mb": 1.3,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | uniqCombined(12) | r_tenant_day": {
+   "server_median_ms": 14.0,
+   "read_rows": 12364,
+   "read_mb": 1.1,
+   "peak_mem_mb": 13.9,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | uniqHLL12 | raw": {
+   "server_median_ms": 104.0,
+   "read_rows": 13729792,
+   "read_mb": 192.2,
+   "peak_mem_mb": 1.3,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | uniqHLL12 | r_tenant_day": {
+   "server_median_ms": 13.0,
+   "read_rows": 12364,
+   "read_mb": 2.0,
+   "peak_mem_mb": 13.9,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | p95 tdigest | raw": {
+   "server_median_ms": 138.0,
+   "read_rows": 13729792,
+   "read_mb": 137.3,
+   "peak_mem_mb": 1.5,
+   "used_projection": false
+  },
+  "S2 tenant 1, 365 days, one number | p95 tdigest | r_tenant_day": {
+   "server_median_ms": 21.0,
+   "read_rows": 12364,
+   "read_mb": 1.7,
+   "peak_mem_mb": 18.2,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | count+sum | raw": {
+   "server_median_ms": 351.0,
+   "read_rows": 80000000,
+   "read_mb": 640.0,
+   "peak_mem_mb": 3.4,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | count+sum | r_tenant_day": {
+   "server_median_ms": 4.0,
+   "read_rows": 73200,
+   "read_mb": 1.3,
+   "peak_mem_mb": 3.4,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | uniq | raw": {
+   "server_median_ms": 586.0,
+   "read_rows": 80000000,
+   "read_mb": 960.0,
+   "peak_mem_mb": 12.3,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | uniq | r_tenant_day": {
+   "server_median_ms": 621.0,
+   "read_rows": 73200,
+   "read_mb": 7.8,
+   "peak_mem_mb": 253.4,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | uniqCombined(12) | raw": {
+   "server_median_ms": 565.0,
+   "read_rows": 80000000,
+   "read_mb": 960.0,
+   "peak_mem_mb": 3.5,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | uniqCombined(12) | r_tenant_day": {
+   "server_median_ms": 82.0,
+   "read_rows": 73200,
+   "read_mb": 6.6,
+   "peak_mem_mb": 85.7,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | uniqHLL12 | raw": {
+   "server_median_ms": 486.0,
+   "read_rows": 80000000,
+   "read_mb": 960.0,
+   "peak_mem_mb": 3.5,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | uniqHLL12 | r_tenant_day": {
+   "server_median_ms": 86.0,
+   "read_rows": 73200,
+   "read_mb": 11.9,
+   "peak_mem_mb": 89.0,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | p95 tdigest | raw": {
+   "server_median_ms": 825.0,
+   "read_rows": 80000000,
+   "read_mb": 640.0,
+   "peak_mem_mb": 4.1,
+   "used_projection": false
+  },
+  "S3 all tenants, 365 days, per month | p95 tdigest | r_tenant_day": {
+   "server_median_ms": 183.0,
+   "read_rows": 73200,
+   "read_mb": 10.1,
+   "peak_mem_mb": 71.0,
+   "used_projection": false
+  }
+ },
+ "accuracy": {
+  "tenant 1, 365 days": {
+   "exact": 2969279,
+   "uniq_raw": 2992001,
+   "comb_raw": 3050809,
+   "hll_raw": 2928879,
+   "uniq_merged": 2992001,
+   "comb_merged": 3050809,
+   "hll_merged": 2928879
+  },
+  "all tenants, 365 days": {
+   "exact": 34230693,
+   "uniq_raw": 34173012,
+   "comb_raw": 35630953,
+   "hll_raw": 33664743,
+   "uniq_merged": 34173012,
+   "comb_merged": 35630953,
+   "hll_merged": 33664743
+  }
+ }
+}

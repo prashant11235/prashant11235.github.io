@@ -1,0 +1,50 @@
+S1 tenant 1, 90 days, per day | count+sum          | raw          :      18 ms  rows   3416064      34.2 MB  mem 3.4 MB
+S1 tenant 1, 90 days, per day | count+sum          | r_tenant_day :       3 ms  rows      3233       0.1 MB  mem 3.4 MB
+S1 tenant 1, 90 days, per day | uniq               | raw          :      64 ms  rows   3416064      47.7 MB  mem 52.8 MB
+S1 tenant 1, 90 days, per day | uniq               | r_tenant_day :      95 ms  rows      3233       0.3 MB  mem 138.0 MB
+S1 tenant 1, 90 days, per day | uniqCombined(12)   | raw          :      42 ms  rows   3416064      47.8 MB  mem 3.2 MB
+S1 tenant 1, 90 days, per day | uniqCombined(12)   | r_tenant_day :       5 ms  rows      3233       0.3 MB  mem 15.1 MB
+S1 tenant 1, 90 days, per day | uniqHLL12          | raw          :      40 ms  rows   3416064      47.8 MB  mem 3.2 MB
+S1 tenant 1, 90 days, per day | uniqHLL12          | r_tenant_day :       6 ms  rows      3233       0.5 MB  mem 15.0 MB
+S1 tenant 1, 90 days, per day | p95 tdigest        | raw          :      48 ms  rows   3416064      34.2 MB  mem 5.0 MB
+S1 tenant 1, 90 days, per day | p95 tdigest        | r_tenant_day :       8 ms  rows      3233       0.5 MB  mem 15.1 MB
+S2 tenant 1, 365 days, one number | count+sum          | raw          :      65 ms  rows  13729792     137.3 MB  mem 1.3 MB
+S2 tenant 1, 365 days, one number | count+sum          | r_tenant_day :       3 ms  rows     12364       0.2 MB  mem 1.3 MB
+S2 tenant 1, 365 days, one number | uniq               | raw          :     122 ms  rows  13729792     192.2 MB  mem 3.4 MB
+S2 tenant 1, 365 days, one number | uniq               | r_tenant_day :     188 ms  rows     12364       1.3 MB  mem 143.0 MB
+S2 tenant 1, 365 days, one number | uniqCombined(12)   | raw          :     102 ms  rows  13729792     192.2 MB  mem 1.3 MB
+S2 tenant 1, 365 days, one number | uniqCombined(12)   | r_tenant_day :      14 ms  rows     12364       1.1 MB  mem 13.9 MB
+S2 tenant 1, 365 days, one number | uniqHLL12          | raw          :     104 ms  rows  13729792     192.2 MB  mem 1.3 MB
+S2 tenant 1, 365 days, one number | uniqHLL12          | r_tenant_day :      13 ms  rows     12364       2.0 MB  mem 13.9 MB
+S2 tenant 1, 365 days, one number | p95 tdigest        | raw          :     138 ms  rows  13729792     137.3 MB  mem 1.5 MB
+S2 tenant 1, 365 days, one number | p95 tdigest        | r_tenant_day :      21 ms  rows     12364       1.7 MB  mem 18.2 MB
+S3 all tenants, 365 days, per month | count+sum          | raw          :     351 ms  rows  80000000     640.0 MB  mem 3.4 MB
+S3 all tenants, 365 days, per month | count+sum          | r_tenant_day :       4 ms  rows     73200       1.3 MB  mem 3.4 MB
+S3 all tenants, 365 days, per month | uniq               | raw          :     586 ms  rows  80000000     960.0 MB  mem 12.3 MB
+S3 all tenants, 365 days, per month | uniq               | r_tenant_day :     621 ms  rows     73200       7.8 MB  mem 253.4 MB
+S3 all tenants, 365 days, per month | uniqCombined(12)   | raw          :     565 ms  rows  80000000     960.0 MB  mem 3.5 MB
+S3 all tenants, 365 days, per month | uniqCombined(12)   | r_tenant_day :      82 ms  rows     73200       6.6 MB  mem 85.7 MB
+S3 all tenants, 365 days, per month | uniqHLL12          | raw          :     486 ms  rows  80000000     960.0 MB  mem 3.5 MB
+S3 all tenants, 365 days, per month | uniqHLL12          | r_tenant_day :      86 ms  rows     73200      11.9 MB  mem 89.0 MB
+S3 all tenants, 365 days, per month | p95 tdigest        | raw          :     825 ms  rows  80000000     640.0 MB  mem 4.1 MB
+S3 all tenants, 365 days, per month | p95 tdigest        | r_tenant_day :     183 ms  rows     73200      10.1 MB  mem 71.0 MB
+{
+ "tenant 1, 365 days": {
+  "exact": 2969279,
+  "uniq_raw": 2992001,
+  "comb_raw": 3050809,
+  "hll_raw": 2928879,
+  "uniq_merged": 2992001,
+  "comb_merged": 3050809,
+  "hll_merged": 2928879
+ },
+ "all tenants, 365 days": {
+  "exact": 34230693,
+  "uniq_raw": 34173012,
+  "comb_raw": 35630953,
+  "hll_raw": 33664743,
+  "uniq_merged": 34173012,
+  "comb_merged": 35630953,
+  "hll_merged": 33664743
+ }
+}

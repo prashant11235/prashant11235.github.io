@@ -1,0 +1,7 @@
+raw uniq, 90 days per day: 11 ms rows 896023 12.5 MB mem 3.7 MB
+rollup uniqMerge, 90 days per day: 6 ms rows 18400 2.0 MB mem 15.8 MB
+raw uniq, 365 days one number: 16 ms rows 3525655 35.3 MB mem 1.3 MB
+rollup uniqMerge, 365 days one number: 17 ms rows 73200 7.8 MB mem 13.8 MB
+raw uniq, all tenants 365 days, per month: 140 ms rows 20000000 240.0 MB mem 4.8 MB
+rollup uniqMerge, all tenants 365 days, per month: 39 ms rows 73200 7.8 MB mem 17.0 MB
+rollup uniqCombinedMerge(12), all tenants, per month: 29 ms rows 73200 6.6 MB mem 28.1 MB
