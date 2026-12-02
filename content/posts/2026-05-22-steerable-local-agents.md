@@ -2,7 +2,9 @@
 title: "Steering a Local Coding Agent While It Works"
 subtitle: "A local model behind llama-server will happily spend four minutes on the wrong approach."
 description: "How to steer a locally running coding agent mid-task, the way Codex does, with a terminal UI, a steering queue, and llama-server."
-date: 2026-12-02
+date: 2026-05-22
+tags: [local-ai, agents, llama-cpp, python]
+popular: true
 ---
 
 A local model behind llama-server will happily spend four minutes on the wrong approach. You see it editing the wrong module after the second tool call, and the only controls you have are Ctrl-C and a restart. Ctrl-C throws away the plan, and the restart makes the model read the same files again. Codex and Claude Code let you type while the agent runs, and the agent changes course at the next sensible moment without losing its place. This post works out how that behaviour is built, and then builds it on top of a llama.cpp server with a terminal UI.
@@ -197,6 +199,15 @@ Four user gestures map onto three loop behaviours and one queue.
 | Interrupt | Esc | cut | killed, partial output returned to the model | nothing is sent unless steers are pending |
 | Redirect | `/now text` | cut | killed | immediately, as the next message |
 | Follow-up | `/queue text` | finishes | finishes | after the turn ends, as a new turn |
+
+The timeline below plays the four gestures against one task. The model has emitted two tool calls, the shell tool is running, and the message arrives at the same moment in every case.
+
+```embed
+type: iframe
+src: embeds/steer-timeline/index.html
+height: 560
+title: One task, four ways to interrupt it
+```
 
 A steer adds information and keeps the work going. The agent loses nothing it has already done. An interrupt only stops work, and it is the right gesture when the agent is about to do something destructive and the user has not decided what to say yet. A redirect combines the two for the case where the user knows the current approach is wrong and also knows what to do instead. It stops the stream and the tool and delivers the new message in the same step. Codex has the same combination behind Esc: it interrupts the turn and then merges all pending steers into one new turn.
 

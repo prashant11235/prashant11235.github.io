@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cube cells and rollups</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../_shared/embed.js"></script>
+<link rel="stylesheet" href="../_shared/embed.css">
+<style>
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 var(--ui); }
+  #wrap { position: relative; width: 100%; height: 100%; }
+  canvas { display: block; }
+  #ui { position: absolute; left: 12px; top: 12px; right: 12px; max-width: 360px; }
+  button { background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; margin: 0 4px 4px 0; border-radius: 6px; cursor: pointer; font: inherit; }
+  button:hover { background: var(--hover); }
+  button.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  #info { margin-top: 8px; padding: 8px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1px solid var(--line); border-radius: 6px; }
+  #info b { color: var(--ink); }
+  @media (max-width: 520px) { #info { font-size: 12px; } button { padding: 5px 8px; font-size: 12px; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="ui">
+    <div>
+      <button data-m="raw" class="on">Finest grain</button>
+      <button data-m="dev">Roll up device</button>
+      <button data-m="cty">Roll up country</button>
+      <button data-m="time">Roll up day</button>
+      <button data-m="devcty">Roll up device + country</button>
+      <button data-m="apex">Apex</button>
+    </div>
+    <div id="info"></div>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+// A toy cube with three dimensions: 8 countries x 4 devices x 10 days. Each cell holds a measure (events).
+const NX = 8, NY = 4, NZ = 10;
+const W = 8, H = 4, D = 10;          // world extent of the whole cube
+const events = [];                    // deterministic pseudo-random counts per finest cell
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let x = 0; x < NX; x++) for (let y = 0; y < NY; y++) for (let z = 0; z < NZ; z++)
+  events.push(Math.floor(5 + 95 * Math.pow(rnd(), 2) * (1 - x / (NX + 2))));
+const idx = (x, y, z) => (x * NY + y) * NZ + z;
+
+const wrap = document.getElementById('wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+wrap.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const THEMES = {
+  light: { bg: 0xffffff, frame: 0x8f98a3, label: '#495057' },
+  dark:  { bg: 0x181b1f, frame: 0x4a5a6c, label: '#9fb0c2' },
+};
+let theme = THEMES[window.__embedTheme() === 'dark' ? 'dark' : 'light'];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+scene.background = new THREE.Color(theme.bg);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(15, 11, 17);
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(8, 14, 10); scene.add(dl);
+
+const group = new THREE.Group(); scene.add(group);
+const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, D)),
+  new THREE.LineBasicMaterial({ color: theme.frame }));
+group.add(frame);
+
+const labels = [];
+function labelTexture(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d'); g.font = '600 34px Inter, system-ui, sans-serif'; g.fillStyle = theme.label; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 128, 32);
+  return new THREE.CanvasTexture(c);
+}
+function label(text, pos) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(text), transparent: true, depthTest: false }));
+  sp.scale.set(3.2, 0.8, 1); sp.position.set(...pos); group.add(sp);
+  labels.push({ sp, text });
+}
+label('country (8)', [0, -H / 2 - 0.7, D / 2 + 0.2]);
+label('device (4)', [W / 2 + 1.4, 0, D / 2 + 0.2]);
+label('day (10)', [-W / 2 - 1.2, -H / 2 - 0.5, 0]);
+
+let drag = null, auto = !reduceMotion;
+renderer.domElement.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; auto = false; });
+addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  group.rotation.y += (e.clientX - drag[0]) * 0.008; group.rotation.x += (e.clientY - drag[1]) * 0.008;
+  group.rotation.x = Math.max(-1.2, Math.min(1.2, group.rotation.x)); drag = [e.clientX, e.clientY];
+});
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const MAXC = NX * NY * NZ;
+const mesh = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.0 }), MAXC);
+mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+group.add(mesh);
+
+// modes: which dimensions are rolled up (collapsed to one slot)
+const MODES = {
+  raw:    [0, 0, 0], dev: [0, 1, 0], cty: [1, 0, 0], time: [0, 0, 1], devcty: [1, 1, 0], apex: [1, 1, 1],
+};
+let cur = 'raw', target = buildTarget('raw'), state = null;
+
+function dims(mode) { const r = MODES[mode]; return [r[0] ? 1 : NX, r[1] ? 1 : NY, r[2] ? 1 : NZ]; }
+
+function buildTarget(mode) {
+  const [nx, ny, nz] = dims(mode);
+  const cells = [];
+  let max = 0;
+  const sums = new Array(nx * ny * nz).fill(0);
+  for (let x = 0; x < NX; x++) for (let y = 0; y < NY; y++) for (let z = 0; z < NZ; z++) {
+    const cx = nx === 1 ? 0 : x, cy = ny === 1 ? 0 : y, cz = nz === 1 ? 0 : z;
+    sums[(cx * ny + cy) * nz + cz] += events[idx(x, y, z)];
+  }
+  for (let i = 0; i < sums.length; i++) max = Math.max(max, sums[i]);
+  const sx = W / nx, sy = H / ny, sz = D / nz, gap = 0.9;
+  for (let cx = 0; cx < nx; cx++) for (let cy = 0; cy < ny; cy++) for (let cz = 0; cz < nz; cz++) {
+    const v = sums[(cx * ny + cy) * nz + cz];
+    cells.push({ p: [-W / 2 + sx * (cx + 0.5), -H / 2 + sy * (cy + 0.5), -D / 2 + sz * (cz + 0.5)],
+                 s: [sx * gap, sy * gap, sz * gap], v: v / max });
+  }
+  return { cells, n: cells.length, nx, ny, nz, total: sums.reduce((a, b) => a + b, 0) };
+}
+
+const col = new THREE.Color();
+function applyState(st) {
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (let i = 0; i < MAXC; i++) {
+    const c = st.cells[i];
+    if (!c) { m.compose(new THREE.Vector3(0, 0, 0), q, new THREE.Vector3(0, 0, 0)); mesh.setMatrixAt(i, m); continue; }
+    m.compose(new THREE.Vector3(...c.p), q, new THREE.Vector3(...c.s));
+    mesh.setMatrixAt(i, m);
+    col.setHSL(0.60 - 0.55 * Math.min(1, c.v), 0.65, 0.35 + 0.25 * Math.min(1, c.v));
+    mesh.setColorAt(i, col);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+
+// state holds MAXC animated slots; new target cells are matched to old slots by index and zero-sized slots fade in/out
+state = { cells: [] };
+function setTarget(mode) {
+  const t = buildTarget(mode);
+  const next = [];
+  for (let i = 0; i < MAXC; i++) {
+    const c = t.cells[i];
+    const old = state.cells[i];
+    next.push({ from: old ? { p: old.p.slice(), s: old.s.slice(), v: old.v } : (c ? { p: c.p.slice(), s: [0, 0, 0], v: c.v } : null),
+                to: c || (old ? { p: old.p.slice(), s: [0, 0, 0], v: old.v } : null) });
+  }
+  target = { t, next, t0: performance.now() };
+  const f = (m) => { const [a, b, c] = dims(m); return `${a} x ${b} x ${c} = ${a * b * c}`; };
+  const names = { raw: 'country x device x day', dev: 'country x day', cty: 'device x day', time: 'country x device', devcty: 'day', apex: 'one cell' };
+  document.getElementById('info').innerHTML =
+    `<b>${names[mode]}</b><br>cells stored: <b>${t.n}</b> (${f(mode)})<br>all cells add up to the same total: <b>${t.total}</b> events<br>` +
+    `A cell is only worth keeping if many raw events fall into it. Coarser cuboids hold fewer cells and answer fewer questions.`;
+}
+function tick(now) {
+  if (target && target.next) {
+    const k = reduceMotion ? 1 : Math.min(1, (now - target.t0) / 700), e = k * k * (3 - 2 * k);
+    const cells = [];
+    for (const n of target.next) {
+      if (!n.to) { cells.push(null); continue; }
+      const f = n.from || n.to;
+      cells.push({ p: f.p.map((a, i) => a + (n.to.p[i] - a) * e), s: f.s.map((a, i) => a + (n.to.s[i] - a) * e), v: f.v + (n.to.v - f.v) * e });
+    }
+    state = { cells };
+    applyState(state);
+    if (k >= 1) { state = { cells: target.t.cells.map(c => ({ ...c })) }; target.next = null; }
+  }
+  if (auto) group.rotation.y += 0.0022;
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+function resize() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.lookAt(0, 0, 0);
+}
+addEventListener('resize', resize); resize(); camera.lookAt(0, 0, 0);
+document.querySelectorAll('button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); setTarget(b.dataset.m);
+});
+setTarget('raw');
+requestAnimationFrame(tick);
+window.addEventListener('embedtheme', (e) => {
+  theme = THEMES[e.detail === 'dark' ? 'dark' : 'light'];
+  scene.background = new THREE.Color(theme.bg);
+  frame.material.color.set(theme.frame);
+  labels.forEach((l) => { l.sp.material.map.dispose(); l.sp.material.map = labelTexture(l.text); l.sp.material.needsUpdate = true; });
+});
+window.__ready = true;
+</script>
+</body>
+</html>

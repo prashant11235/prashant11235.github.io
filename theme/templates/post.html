@@ -1,25 +1,27 @@
-<article class="post layout-{{has_toc}}">
-  <div class="post-main">
-    <header class="post-header">
-      <h1 class="post-title">{{title}}</h1>
-      {{subtitle_block}}
-      {{description_block}}
-      <div class="post-meta">
-        <div class="meta-item">
-          <div class="meta-label">Author</div>
-          <div class="meta-value">{{author}}</div>
-        </div>
-        <div class="meta-item">
-          <div class="meta-label">Published</div>
-          <div class="meta-value"><time datetime="{{date_iso}}">{{date_display}}</time></div>
-        </div>
+<article class="post">
+  <header class="post-header">
+    <h1 class="post-title">{{title}}</h1>
+    {{subtitle_block}}
+    {{tag_block}}
+    {{description_block}}
+    <dl class="post-meta">
+      <div><dt>Author</dt><dd>{{author}}</dd></div>
+      <div><dt>Published</dt><dd><time datetime="{{date_iso}}">{{date_display}}</time></dd></div>
+      <div><dt>Reading time</dt><dd>{{reading_time}}</dd></div>
+    </dl>
+  </header>
+  <div class="post-grid layout-{{has_toc}}">
+    <aside class="post-toc-wrap">
+      {{toc}}
+    </aside>
+    <div class="post-main">
+      <div class="post-body content">
+        {{content}}
       </div>
-    </header>
-    <div class="post-body content">
-      {{content}}
+      <footer class="post-footer">
+        {{post_nav}}
+        <p class="post-end"><a href="#top">Back to top</a></p>
+      </footer>
     </div>
   </div>
-  <aside class="post-toc-wrap">
-    {{toc}}
-  </aside>
 </article>

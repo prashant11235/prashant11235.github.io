@@ -2,7 +2,9 @@
 title: "Partition Rings: Sharding Observability Data by Partition Instead of by Ingester"
 subtitle: "A metrics backend accepts batches of samples from many tenants, and each batch carries thousands of series."
 description: "Why observability systems shard time series, where a classic hash ring hurts, and how a Kafka-backed partition ring separates writes from the query path."
-date: 2026-12-02
+date: 2026-10-04
+tags: [observability, distributed-systems, sharding, mimir]
+popular: true
 ---
 
 A metrics backend accepts batches of samples from many tenants, and each batch carries thousands of series. A series is one unique label set, such as `http_requests_total{job="api",pod="api-0"}`. The ingester that receives a sample keeps the series in memory until it cuts a block, and the memory cost follows the number of active series. One tenant can easily hold more active series than a single machine can keep in memory, so the backend has to split every tenant's series over many ingesters.

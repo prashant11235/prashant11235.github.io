@@ -28,6 +28,8 @@ def load_site_config(root: Path | None = None) -> dict[str, Any]:
     cfg.setdefault("base_url", "")
     cfg.setdefault("nav", [])
     cfg.setdefault("social", [])
+    cfg.setdefault("popular", [])
+    cfg["social"] = normalize_social(cfg["social"], cfg.get("patreon"))
     # Normalize base_url: empty or "/repo", never trailing slash (except empty).
     base = str(cfg["base_url"] or "").rstrip("/")
     cfg["base_url"] = base
@@ -52,3 +54,40 @@ def urljoin(base_url: str, path: str) -> str:
     if not path.startswith("/"):
         path = "/" + path
     return f"{base_url}{path}"
+
+
+SOCIAL_TITLES = {"linkedin": "LinkedIn", "github": "GitHub", "patreon": "Patreon", "rss": "RSS"}
+
+
+def normalize_social(raw: Any, legacy_patreon: Any = None) -> dict[str, dict[str, Any]]:
+    """Turn the social setting into {key: {title, url, placeholder}}.
+
+    Accepts the mapping form (social.linkedin: url or {url, placeholder}) and the
+    older list form ([{title, href, icon}]). A top-level patreon: setting is also read.
+    """
+    out: dict[str, dict[str, Any]] = {}
+    if isinstance(raw, list):
+        for item in raw:
+            key = str(item.get("icon") or item.get("title") or "").lower()
+            if key:
+                out[key] = {"url": str(item.get("href") or ""), "placeholder": False}
+    elif isinstance(raw, dict):
+        for key, val in raw.items():
+            if isinstance(val, dict):
+                out[str(key).lower()] = {
+                    "url": str(val.get("url") or ""),
+                    "placeholder": bool(val.get("placeholder")),
+                }
+            elif val:
+                out[str(key).lower()] = {"url": str(val), "placeholder": False}
+    if isinstance(legacy_patreon, dict) and legacy_patreon.get("url") and "patreon" not in out:
+        out["patreon"] = {
+            "url": str(legacy_patreon["url"]),
+            "placeholder": bool(legacy_patreon.get("placeholder")),
+        }
+    for key, item in out.items():
+        item["key"] = key
+        item["title"] = SOCIAL_TITLES.get(key, key.capitalize())
+        if "REPLACE-ME" in item["url"]:
+            item["placeholder"] = True
+    return out

@@ -5,16 +5,33 @@ author: "Your Name"
 language: "en"
 # Empty string for a user/org site (username.github.io).
 # For a project site set to "/repo-name" with no trailing slash.
-base_url: "https://prashant11235.github.io/"
+base_url: ""
+
 nav:
   - title: Home
     href: /
+  - title: Popular
+    href: /popular.html
+  - title: Tags
+    href: /tags/
   - title: About
     href: /about.html
+
+# Popular posts. There are no analytics, so this is curated: list post slugs here,
+# or put `popular: true` in a post's front matter. Both are combined (config order first).
+popular: []
+
+# Social links, shown in the header and footer. Each value is a URL, or a mapping with
+# url and placeholder. While placeholder is true the link is marked as a placeholder.
+# PLACEHOLDERS: replace the three REPLACE-ME URLs with the real ones and set placeholder: false.
 social:
-  - title: GitHub
-    href: https://github.com/
-    icon: github
-  - title: RSS
-    href: /feed.xml
-    icon: rss
+  linkedin:
+    url: "https://www.linkedin.com/in/REPLACE-ME"
+    placeholder: true
+  github:
+    url: "https://github.com/REPLACE-ME"
+    placeholder: true
+  patreon:
+    url: "https://www.patreon.com/REPLACE-ME"
+    placeholder: true
+  rss: /feed.xml

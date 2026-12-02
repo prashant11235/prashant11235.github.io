@@ -42,6 +42,8 @@ description: "One sentence for the index and RSS."
 date: 2026-10-04
 author: "Your Name"
 draft: false
+tags: [observability, databases]
+popular: false
 ---
 
 Body starts here.
@@ -54,6 +56,8 @@ Fields:
 - `description` — shown on the index and in the RSS item.
 - `date` — `YYYY-MM-DD`; used for sorting (newest first).
 - `author` — optional; falls back to `config/site.yaml`.
+- `tags` — list of tags. They show as pills on the list page and the post, and each tag gets a page at `tags/<slug>.html`. The index is `tags/`.
+- `popular: true` — adds the post to the Popular page and the home page cards (see section 10).
 - `draft: true` — skipped by default; included only with `python build.py --drafts`.
 
 Pages go in `content/pages/name.md` and become `site/name.html`.
@@ -123,7 +127,18 @@ title: A colorful rotating cube
 ```
 ````
 
-The build emits a responsive iframe pointing at `base_url + src`. The sample cube loads Three.js from `esm.sh`, so the page needs network access. The widget itself has no build step — only static files.
+The build emits a responsive iframe pointing at `base_url + src`. `type: iframe` is an alias for `type: three` and is the better name for widgets that do not use Three.js. The sample cube loads Three.js from `esm.sh`, so the page needs network access. The widget itself has no build step — only static files.
+
+### Making an embed follow the theme
+
+Embeds are separate pages, so they cannot read the parent's CSS. Include the shared helper at the top of the embed's `<head>`:
+
+```html
+<script src="../_shared/embed.js"></script>
+<link rel="stylesheet" href="../_shared/embed.css">
+```
+
+`embed.js` sets `data-theme` on the embed's `<html>` from `localStorage` on load, and again whenever the parent posts `{type:"theme"}` after the reader flips the switch. `embed.css` defines `--bg`, `--ink`, `--mute`, `--line`, `--card`, `--accent` and `--warn` for light and dark, so style the widget with those variables. A canvas or WebGL scene should also listen for the `embedtheme` event on `window` and redraw. Add `data-autoheight` to `<html>` and the embed reports its height to the parent. Respect `prefers-reduced-motion` and do not autoplay under it.
 
 ### Inline SVG
 
@@ -158,24 +173,55 @@ python build.py --drafts
 
 ## 9. Configure design
 
-Edit `theme/theme.yaml`, then rebuild. Tokens include:
+Edit `theme/theme.yaml`, then rebuild. The build writes `site/css/tokens.css` from it (the file is generated and not tracked in git).
 
-- Typography: `font_body`, `font_mono`, `font_size_root`, `font_weight_normal`, `font_weight_bold`, `line_height`
-- Colors: `color_bg`, `color_text`, `color_muted`, `color_link`, `color_nav_bg`, `color_nav_text`, `color_code_bg`, callout border/background pairs
-- Layout: `content_width`, `toc_width`, `page_padding`, `max_page_width`
+- Typography: `font_body`, `font_ui`, `font_mono`, `font_size_root`, `font_size_body`, `font_weight_normal`, `font_weight_bold`, `line_height`
+- Layout: `content_width` (the text measure, 74ch by default), `toc_width`, `nav_height`, `page_padding`, `max_page_width`
+- `colors:` is the light palette and `colors_dark:` is the dark palette. Both use the same keys: `bg`, `surface`, `text`, `muted`, `border`, `link`, `accent`, `nav_bg`, callout pairs, and the `tok_*` syntax colors. Each key becomes a `--color-<key>` variable.
+- `images:` `dark_invert` and `dark_keep` are lists of globs matched against image paths. In dark mode, images matching `dark_invert` (black line art on a transparent background) are inverted so they stay readable. `dark_keep` wins when both match.
 
-The build writes `site/css/tokens.css` from this file. You do not need to edit CSS for typography or color changes. Structural layout lives in `theme/css/base.css` and already reads only CSS variables.
+### Dark mode
+
+- The default follows `prefers-color-scheme`. The header switch stores `light` or `dark` in `localStorage` under the key `theme`, and that choice wins from then on.
+- A small inline script in `<head>` sets `data-theme` before the first paint, so there is no flash of the wrong theme.
+- Code highlighting, Mermaid (re-rendered on change), KaTeX and the embeds all read the same variables.
+
+### Fonts
+
+Fonts are self-hosted in `static/fonts/` (Source Sans 3 and JetBrains Mono, both SIL OFL; see `static/fonts/README.md`). Nothing loads from a font CDN. To change fonts, add the `.woff2` files, add `@font-face` rules in `theme/css/base.css`, and change `font_body` / `font_mono`.
+
+### Article navigation
+
+Posts get a sticky "On this page" outline built from `##` and `###` headings (collapsible on narrow screens), scrollspy, heading anchors, a reading progress bar, reading time, previous and next links, and a back-to-top button. All of it is in `theme/js/site.js` and works as plain content without JavaScript.
 
 ## 10. Configure the site
 
 Edit `config/site.yaml`:
 
 - `title`, `description`, `author`, `language`
-- `nav` — list of `{title, href}` (site paths start with `/`)
-- `social` — list of `{title, href, icon}` (`github` and `rss` icons are built in)
+- `nav` — list of `{title, href}` (site paths start with `/`). The defaults are Home, Popular, Tags and About.
+- `social` — a mapping with `linkedin`, `github`, `patreon` and `rss`. Each is a URL, or `{url, placeholder}`. They appear in the header tools and the footer. **The shipped LinkedIn, GitHub and Patreon URLs are placeholders** (`REPLACE-ME`): replace them and set `placeholder: false`. While a link is a placeholder it is drawn with a visible "placeholder" badge. The Patreon button on the home page reads the same value.
+- `popular` — see below
 - `base_url` — see the next section
 
 Every internal link and asset URL goes through a small helper so `base_url` is applied consistently.
+
+### Popular posts
+
+There are no analytics, so Popular is curated. The Popular page, the cards on the home page and the nav link are built from two sources, combined with the config order first:
+
+1. `popular:` in `config/site.yaml`, a list of post slugs (a slug may be the full file name without `.md`, or the part after the date).
+2. `popular: true` in a post's front matter.
+
+If neither is used, the Popular page says so instead of faking a ranking.
+
+### Tags and search
+
+Tags come from front matter. The build writes `tags/index.html`, one page per tag, and `search-index.json` (title, subtitle, tags, headings and the first 3,000 characters of each post). `theme/js/search.js` loads that file on first use and searches it in the browser. Press `/` (or Ctrl/Cmd+K) to open the search, Esc to close it. Everything is local and the index URL follows `base_url`.
+
+### About page
+
+`content/pages/about.md` is a placeholder bio with a warning box at the top. Replace the text and delete the warning callout.
 
 ## 11. Publish on GitHub Pages
 

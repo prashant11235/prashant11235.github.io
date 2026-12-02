@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en" data-autoheight>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token ring and partition ring explorer</title>
+<script src="../_shared/embed.js"></script>
+<link rel="stylesheet" href="../_shared/embed.css">
+<style>
+  :root { --pbg:#f1f3f5; --ok-bg:#e7f6ec; --ok-ink:#1b6e3c; --ok-line:#b9e2c8; --pend-bg:#fff4d6; --pend-ink:#8a5a00; --pend-line:#f0dc9b; --bad-bg:#fdeaea; --bad-ink:#a12a2a; --bad-line:#f0bcbc; }
+  :root[data-theme="dark"] { --pbg:#1a1d21; --ok-bg:#12301c; --ok-ink:#7ee0a0; --ok-line:#1f5a34; --pend-bg:#33290f; --pend-ink:#f0c25a; --pend-line:#5a4915; --bad-bg:#3a1a1c; --bad-ink:#ff9b9b; --bad-line:#6a2b2e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 var(--ui); color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 6px; }
+  h1 { font-size:17px; margin:0 0 2px; }
+  header p { margin:0; color:var(--mute); max-width:900px; }
+  .tabs { display:flex; gap:6px; padding:8px 20px 0; }
+  .tab { border:1px solid var(--line); background:var(--bg); padding:6px 12px; border-radius:6px 6px 0 0; cursor:pointer; font:inherit; color:var(--mute); }
+  .tab.on { color:var(--ink); background:var(--card); border-bottom-color:var(--card); font-weight:600; }
+  main { display:grid; grid-template-columns:minmax(380px,560px) minmax(320px,1fr); gap:18px; padding:0 20px 20px; align-items:start; }
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:0 8px 8px 8px; padding:12px; }
+  svg { width:100%; height:auto; display:block; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:14px 0 6px; }
+  h2:first-child { margin-top:0; }
+  button { font:inherit; color:var(--ink); border:1px solid var(--line); background:var(--card); padding:3px 9px; border-radius:5px; cursor:pointer; }
+  button:hover { background:var(--hover); }
+  button.primary { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  button:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--track); flex-wrap:wrap; }
+  .sw { width:12px; height:12px; border-radius:3px; flex:none; }
+  .name { font-weight:600; min-width:92px; }
+  .badge { font-size:11px; padding:1px 7px; border-radius:10px; border:1px solid var(--line); color:var(--mute); }
+  .badge.ACTIVE { background:var(--ok-bg); color:var(--ok-ink); border-color:var(--ok-line); }
+  .badge.PENDING, .badge.JOINING { background:var(--pend-bg); color:var(--pend-ink); border-color:var(--pend-line); }
+  .badge.INACTIVE, .badge.LEAVING { background:var(--bad-bg); color:var(--bad-ink); border-color:var(--bad-line); }
+  .bar { height:8px; background:var(--track); border-radius:4px; flex:1; min-width:60px; position:relative; }
+  .bar > i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
+  .pct { font-variant-numeric:tabular-nums; min-width:46px; text-align:right; color:var(--mute); }
+  .owners { font-size:12px; color:var(--mute); }
+  .owner { cursor:pointer; padding:0 5px; border-radius:4px; border:1px solid var(--line); margin-right:3px; }
+  .owner.down { text-decoration:line-through; background:var(--bad-bg); }
+  label { color:var(--mute); }
+  input[type=text] { font:12px var(--mono); color:var(--ink); background:var(--card); width:100%; padding:5px 7px; border:1px solid var(--line); border-radius:5px; }
+  .stat { font-size:13px; margin:6px 0; }
+  .stat b { color:var(--warn); }
+  .note { color:var(--mute); font-size:12px; margin-top:8px; }
+  .probe { font:12px var(--mono); background:var(--pbg); padding:8px; border-radius:6px; margin-top:6px; white-space:pre-wrap; }
+  .ctl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Token ring and partition ring explorer</h1>
+  <p>Hash a series, find its owner, then change the cluster and watch which parts of the hash space change hands. Tokens here are placed pseudo-randomly from a seed, with far fewer than the 512 per partition that dskit uses.</p>
+</header>
+<div class="tabs">
+  <button class="tab on" id="tabHash">Hash ring (instances)</button>
+  <button class="tab" id="tabPart">Partition ring (partitions)</button>
+</div>
+<main>
+  <svg id="ring" viewBox="0 0 560 560" role="img" aria-label="Hash space drawn as a ring"></svg>
+  <div class="panel">
+    <div id="controls"></div>
+    <h2>Probe a series</h2>
+    <input type="text" id="series" value='http_requests_total{job="api",pod="api-0"}' spellcheck="false">
+    <div class="ctl"><label>tenant <input type="text" id="tenant" value="acme" style="width:90px"></label><span class="note" style="margin:0">or click the ring to place a key</span></div>
+    <div class="probe" id="probe"></div>
+    <h2>Effect of the last change</h2>
+    <div class="stat" id="moved">No change yet.</div>
+    <div class="note">Orange arcs on the inner ring mark hash ranges whose answer changed. Percentages come from 20,000 uniform sample keys.</div>
+  </div>
+</main>
+<script>
+(function(){
+"use strict";
+const SPACE = 4294967296;
+const PALETTE = ["#3b6fd8","#e0832a","#2f9e6b","#a24fc7","#d44a6b","#1e9fb3","#8c8f1f","#6b5b95","#c4572a","#3d8a8a","#5a7d2a","#b0457f","#4f5bd5","#9a6b2e","#2a8c5c","#cc4b4b"];
+const ZONES = ["a","b","c"];
+const N_SAMPLE = 20000;
+
+// ---------- hashing (same multiply-then-xor order as mimirpb.HashAdd32) ----------
+function hashAdd(h, s){ const b = new TextEncoder().encode(s); for (let i=0;i<b.length;i++){ h = Math.imul(h, 16777619) >>> 0; h = (h ^ b[i]) >>> 0; } return h; }
+function seriesHash(tenant, text){
+  let h = hashAdd(2166136261, tenant);
+  const m = text.trim().match(/^([A-Za-z_:][A-Za-z0-9_:]*)?\s*(?:\{(.*)\})?$/);
+  if (!m) return hashAdd(h, text);
+  const labels = [];
+  if (m[1]) labels.push(["__name__", m[1]]);
+  if (m[2]) { const re=/([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"((?:[^"\\]|\\.)*)"/g; let x; while((x=re.exec(m[2]))) labels.push([x[1], x[2]]); }
+  labels.sort((a,b)=> a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  for (const [k,v] of labels){ h = hashAdd(h,k); h = hashAdd(h,v); }
+  return h;
+}
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0); }; }
+const sampleKeys = (()=>{ const r=mulberry32(12345); const a=new Uint32Array(N_SAMPLE); for(let i=0;i<N_SAMPLE;i++) a[i]=r(); return a; })();
+
+// ---------- model ----------
+const S = { mode:"hash", tokensPer:12, zoneAware:true, probe:null, lastDiff:null, lastMsg:"No change yet.",
+  hash:{ nodes:[], nextId:0 }, part:{ nodes:[], nextId:0 } };
+function tokensFor(kind, id, k){ const r = mulberry32((kind==="i"?7919:104729)*(id+1)+13); const t=[]; for(let i=0;i<k;i++) t.push(r()); return t.sort((a,b)=>a-b); }
+function mkHashNode(id, state){ return { id, name:"ingester-"+id, zone:ZONES[id%3], state, color:PALETTE[id%PALETTE.length] }; }
+function mkPartNode(id, state){ return { id, name:"partition "+id, state, color:PALETTE[id%PALETTE.length], owners:[{name:"ingester-zone-a-"+id,up:true},{name:"ingester-zone-b-"+id,up:true}] }; }
+function initState(){
+  S.hash.nodes=[]; S.hash.nextId=0; for(let i=0;i<6;i++) S.hash.nodes.push(mkHashNode(S.hash.nextId++,"ACTIVE"));
+  S.part.nodes=[]; S.part.nextId=0; for(let i=0;i<4;i++) S.part.nodes.push(mkPartNode(S.part.nextId++,"ACTIVE"));
+}
+function cur(){ return S.mode==="hash"?S.hash:S.part; }
+
+// Build a sorted token table for the current (or a snapshot) node list.
+function buildTable(nodes, kind){
+  const pts=[]; for(const n of nodes){ for(const t of tokensFor(kind, n.id, S.tokensPer)) pts.push({t, n}); }
+  pts.sort((a,b)=>a.t-b.t||a.n.id-b.n.id); return pts;
+}
+function firstGreater(pts, key){ let lo=0, hi=pts.length; while(lo<hi){ const m=(lo+hi)>>1; if(pts[m].t>key) hi=m; else lo=m+1; } return lo%pts.length; }
+
+// Hash ring replica lookup, modelled on dskit Ring.findInstancesForKey with the Write operation.
+function replicasFor(pts, nodes, key, zoneAware, rf){
+  const out=[]; if(!pts.length) return {set:out, walked:[]};
+  const seen=new Set(), zoneFound={a:0,b:0,c:0}, zoneExamined={a:0,b:0,c:0};
+  const zoneTotal={a:0,b:0,c:0}; for(const n of nodes) zoneTotal[n.zone]++;
+  let size=rf, i=firstGreater(pts,key), walked=[];
+  for(let c=0;c<pts.length && seen.size<Math.min(nodes.length,size); c++){
+    if(zoneAware && ZONES.every(z=> zoneFound[z]>=1 || zoneExamined[z]>=zoneTotal[z])) break;
+    const p=pts[(i+c)%pts.length]; const n=p.n;
+    if(seen.has(n.id)) continue;
+    if(zoneAware){ if(zoneFound[n.zone]>=1) continue; zoneExamined[n.zone]++; }
+    seen.add(n.id); walked.push(p);
+    if(n.state!=="ACTIVE"){ size++; } else if(zoneAware){ zoneFound[n.zone]++; }
+    out.push(n);
+  }
+  return {set:out, walked};
+}
+function writeSet(r){ return r.set.filter(n=>n.state==="ACTIVE"); }
+function ownerOfPartition(pts, key){ // active partition for key, walking past non-active tokens
+  if(!pts.length) return null; const i=firstGreater(pts,key);
+  for(let c=0;c<pts.length;c++){ const p=pts[(i+c)%pts.length]; if(p.n.state==="ACTIVE") return {n:p.n, tok:p.t, skipped:c}; }
+  return null;
+}
+// route signature function for a snapshot: string identifying the answer for a key.
+function routerFor(mode, nodes, zoneAware){
+  const kind = mode==="hash"?"i":"p"; const pts = buildTable(nodes, kind);
+  if(mode==="hash") return key=>{ const r=replicasFor(pts,nodes,key,zoneAware,3); return writeSet(r).map(n=>n.id).sort((a,b)=>a-b).join(","); };
+  return key=>{ const o=ownerOfPartition(pts,key); return o?String(o.n.id):"-"; };
+}
+function snapshotNodes(){ return cur().nodes.map(n=>({...n})); }
+function recordChange(msg, before){
+  const after = routerFor(S.mode, cur().nodes, S.zoneAware), old = before.router;
+  let moved=0;
+  for(let i=0;i<N_SAMPLE;i++){ const a=old(sampleKeys[i]), b=after(sampleKeys[i]); if(a!==b){ moved++; } }
+  // changed arcs
+  const oldPts=buildTable(before.nodes, S.mode==="hash"?"i":"p"), newPts=buildTable(cur().nodes, S.mode==="hash"?"i":"p");
+  const bounds=[...oldPts.map(p=>p.t),...newPts.map(p=>p.t)].sort((a,b)=>a-b);
+  const arcs=[]; for(let i=0;i<bounds.length;i++){ const a=bounds[i], b=i+1<bounds.length?bounds[i+1]:SPACE+bounds[0]; if(b<=a) continue; const mid=Math.floor((a+b)/2)%SPACE; if(old(mid)!==after(mid)) arcs.push([a,b]); }
+  S.lastDiff={arcs}; S.lastMsg = msg+" "+(S.mode==="hash"?"Write replica set changed for ":"Series routed to a different partition: ")+"<b>"+(100*moved/N_SAMPLE).toFixed(1)+"%</b> of sample keys.";
+}
+function act(msg, fn){ const snap=snapshotNodes(); const before={nodes:snap, router:routerFor(S.mode, snap, S.zoneAware)}; fn(); recordChange(msg, before); render(); }
+
+// ---------- rendering ----------
+const svg=document.getElementById("ring"); const CX=280, CY=280, R=190;
+function pt(tok, r){ const a=tok/SPACE*2*Math.PI - Math.PI/2; return [CX+r*Math.cos(a), CY+r*Math.sin(a)]; }
+function arcPath(a,b,r){ // a,b in token space, clockwise from a to b (b may exceed SPACE)
+  const span=b-a; if(span<=0) return ""; const large = span/SPACE>0.5?1:0;
+  const [x1,y1]=pt(a%SPACE,r), [x2,y2]=pt(b%SPACE,r);
+  if(span>=SPACE-1){ const [mx,my]=pt((a+SPACE/2)%SPACE,r); return `M${x1},${y1} A${r},${r} 0 1 1 ${mx},${my} A${r},${r} 0 1 1 ${x1},${y1}`; }
+  return `M${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2}`;
+}
+function el(tag, attrs, parent, text){ const e=document.createElementNS("http://www.w3.org/2000/svg",tag); for(const k in attrs){ const v=attrs[k]; if(typeof v==="string"&&v.startsWith("var(")) e.style.setProperty(k,v); else e.setAttribute(k,v); } if(text!=null) e.textContent=text; (parent||svg).appendChild(e); return e; }
+
+function render(){
+  const kind=S.mode==="hash"?"i":"p", D=cur(), pts=buildTable(D.nodes,kind);
+  if(!S.probeManual){ S.probe=seriesHash(document.getElementById("tenant").value, document.getElementById("series").value); }
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  el("circle",{cx:CX,cy:CY,r:R,fill:"none",stroke:"var(--track)","stroke-width":30});
+  const share={}; for(const n of D.nodes) share[n.id]=0;
+  if(pts.length){
+    for(let i=0;i<pts.length;i++){
+      const prev = i===0? pts[pts.length-1].t-SPACE : pts[i-1].t, tok=pts[i].t;
+      let owner=pts[i].n;
+      if(S.mode==="part"){ owner=null; for(let c=0;c<pts.length;c++){ const q=pts[(i+c)%pts.length]; if(q.n.state==="ACTIVE"){ owner=q.n; break; } } }
+      const a=prev<0?prev+SPACE:prev; const b=a+(tok-prev);
+      if(owner){ share[owner.id]+=(tok-prev)/SPACE; el("path",{d:arcPath(a,b,R),fill:"none",stroke:owner.color,"stroke-width":26,opacity: (S.mode==="hash"&&owner.state!=="ACTIVE")?0.45:0.95},svg); }
+    }
+    // inactive/pending tokens (partition mode) and non-active (hash mode) as hollow ticks
+    for(const p of pts){ const [x1,y1]=pt(p.t,R-17), [x2,y2]=pt(p.t,R+17); const active=p.n.state==="ACTIVE"; el("line",{x1,y1,x2,y2,stroke:active?"#fff":"var(--ink)","stroke-width":active?1.5:1.5,"stroke-dasharray":active?"":"3 2"}); }
+  }
+  // changed arcs
+  if(S.lastDiff) for(const [a,b] of S.lastDiff.arcs){ el("path",{d:arcPath(a,b,R-24),fill:"none",stroke:"var(--warn)","stroke-width":6,"stroke-linecap":"butt"}); }
+  // axis labels
+  [["0",0],["2³⁰",SPACE/4],["2³¹",SPACE/2],["3·2³⁰",SPACE*3/4]].forEach(([t,v])=>{ const [x,y]=pt(v,R+34); el("text",{x,y:y+4,"text-anchor":"middle","font-size":11,fill:"var(--mute)"},svg,t); });
+  // probe
+  if(S.probe!=null){ const [x,y]=pt(S.probe,R); el("path",{d:`M${x},${y-9} l8,9 l-8,9 l-8,-9 z`,fill:"var(--ink)",stroke:"var(--card)","stroke-width":2});
+    const [lx,ly]=pt(S.probe,R+52); el("text",{x:lx,y:ly+4,"text-anchor":"middle","font-size":11,"font-weight":600,fill:"var(--ink)"},svg,"key"); }
+  // centre text
+  const c = S.mode==="hash" ? D.nodes.length+" instances, RF 3" : D.nodes.filter(n=>n.state==="ACTIVE").length+" active partitions";
+  el("text",{x:CX,y:CY-4,"text-anchor":"middle","font-size":15,"font-weight":600,fill:"var(--ink)"},svg,c);
+  el("text",{x:CX,y:CY+16,"text-anchor":"middle","font-size":12,fill:"var(--mute)"},svg,S.tokensPer+" tokens each");
+  renderControls(share); renderProbe(pts);
+  document.getElementById("moved").innerHTML=S.lastMsg;
+}
+svg.addEventListener("click",ev=>{ const r=svg.getBoundingClientRect(); const x=(ev.clientX-r.left)/r.width*560-CX, y=(ev.clientY-r.top)/r.height*560-CY; if(Math.hypot(x,y)<R-60) return; let a=Math.atan2(y,x)+Math.PI/2; if(a<0)a+=2*Math.PI; S.probe=Math.floor(a/(2*Math.PI)*SPACE); S.probeManual=true; render(); });
+
+function renderControls(share){
+  const box=document.getElementById("controls"), D=cur(); box.innerHTML="";
+  const h=document.createElement("div");
+  h.innerHTML=`<div class="ctl"><label>tokens per ${S.mode==="hash"?"instance":"partition"} <input type="range" id="tp" min="1" max="64" value="${S.tokensPer}"> <b id="tpv">${S.tokensPer}</b></label>${S.mode==="hash"?`<label><input type="checkbox" id="za" ${S.zoneAware?"checked":""}> zone-aware</label>`:""}</div>`;
+  box.appendChild(h);
+  h.querySelector("#tp").oninput=e=>{ S.tokensPer=+e.target.value; S.lastDiff=null; S.lastMsg="Token count changed. This reshuffles every token, so compare shares, not the change figure."; render(); };
+  const za=h.querySelector("#za"); if(za) za.onchange=e=>{ act("Zone-awareness "+(e.target.checked?"on.":"off."), ()=>{ S.zoneAware=e.target.checked; }); };
+  const t=document.createElement("h2"); t.textContent = S.mode==="hash" ? "Instances (primary share of hash space)" : "Partitions (share of hash space) and owners"; box.appendChild(t);
+  for(const n of D.nodes){
+    const row=document.createElement("div"); row.className="row";
+    const pct=(100*(share[n.id]||0)).toFixed(1);
+    row.innerHTML=`<span class="sw" style="background:${n.color}"></span><span class="name">${n.name}${S.mode==="hash"?` <span style="color:var(--mute);font-weight:400">(${n.zone})</span>`:""}</span><span class="badge ${n.state}">${n.state}</span><span class="bar"><i style="width:${Math.min(100,pct*2.2)}%;background:${n.color}"></i></span><span class="pct">${pct}%</span>`;
+    const bx=document.createElement("span"); bx.style.marginLeft="auto";
+    const mk=(label,fn,dis)=>{ const b=document.createElement("button"); b.textContent=label; b.onclick=fn; if(dis) b.disabled=true; bx.appendChild(b); bx.appendChild(document.createTextNode(" ")); };
+    if(S.mode==="hash"){
+      mk("→ ACTIVE",()=>act(n.name+" becomes ACTIVE.",()=>{n.state="ACTIVE";}), n.state==="ACTIVE");
+      mk("→ LEAVING",()=>act(n.name+" is LEAVING.",()=>{n.state="LEAVING";}), n.state==="LEAVING"||n.state==="JOINING");
+      mk("remove",()=>act(n.name+" leaves the ring.",()=>{ D.nodes.splice(D.nodes.indexOf(n),1); }), D.nodes.length<=3);
+    } else {
+      mk("activate",()=>act(n.name+" becomes ACTIVE.",()=>{n.state="ACTIVE";}), n.state==="ACTIVE");
+      mk("deactivate",()=>act(n.name+" becomes INACTIVE.",()=>{n.state="INACTIVE";}), n.state!=="ACTIVE"||D.nodes.filter(x=>x.state==="ACTIVE").length<=1);
+      mk("delete",()=>act(n.name+" is deleted from the ring.",()=>{ D.nodes.splice(D.nodes.indexOf(n),1); }), n.state!=="INACTIVE");
+    }
+    row.appendChild(bx);
+    if(S.mode==="part"){ const ow=document.createElement("div"); ow.className="owners"; ow.style.width="100%"; ow.style.paddingLeft="20px"; ow.textContent="owners: ";
+      for(const o of n.owners){ const s=document.createElement("span"); s.className="owner"+(o.up?"":" down"); s.textContent=o.name; s.title="click to toggle this ingester up or down"; s.onclick=()=>{o.up=!o.up; render();}; ow.appendChild(s); }
+      row.appendChild(ow); }
+    box.appendChild(row);
+  }
+  const add=document.createElement("div"); add.className="ctl"; add.style.marginTop="8px";
+  const b=document.createElement("button"); b.className="primary";
+  if(S.mode==="hash"){ b.textContent="Add ingester (starts JOINING)"; b.onclick=()=>act("A new ingester joins as JOINING. Writes skip it until it is ACTIVE.",()=>{ D.nodes.push(mkHashNode(D.nextId++,"JOINING")); }); }
+  else { b.textContent="Add partition (starts PENDING)"; b.onclick=()=>act("A new partition is created PENDING, so no key is routed to it yet.",()=>{ D.nodes.push(mkPartNode(D.nextId++,"PENDING")); }); }
+  add.appendChild(b);
+  const r=document.createElement("button"); r.textContent="Reset"; r.onclick=()=>{ initState(); S.lastDiff=null; S.lastMsg="No change yet."; render(); }; add.appendChild(r);
+  box.appendChild(add);
+  const note=document.createElement("div"); note.className="note";
+  note.textContent = S.mode==="hash"
+   ? "Replica sets follow dskit's Write operation: the walk continues clockwise over distinct instances (distinct zones when zone-aware), and a non-ACTIVE instance is listed but extends the set by one, so the write still reaches RF ACTIVE instances."
+   : "A key goes to the first ACTIVE partition at or after its token. PENDING and INACTIVE partitions keep their tokens but are walked past. Click an owner to take that ingester down: the partition stays readable while one owner is up.";
+  box.appendChild(note);
+}
+
+function renderProbe(pts){
+  const D=cur(), p=document.getElementById("probe");
+  const key=S.probe; if(key==null||!pts.length){ p.textContent=""; return; }
+  let s=`token = ${key} (0x${key.toString(16).padStart(8,"0")})\n`;
+  if(S.mode==="hash"){
+    const r=replicasFor(pts,D.nodes,key,S.zoneAware,3);
+    s+=`walk clockwise from the first token > key:\n`;
+    r.walked.forEach((w,i)=>{ s+=`  ${i+1}. ${w.n.name} (zone ${w.n.zone}, ${w.n.state}) token ${w.t}\n`; });
+    const ws=writeSet(r); s+=`writes go to ${ws.length} ACTIVE instance(s); quorum = ${Math.floor(Math.max(r.set.length,3)/2)+1} of ${Math.max(r.set.length,3)}`;
+    if(ws.length<Math.floor(Math.max(r.set.length,3)/2)+1) s+=`\nWARNING: fewer ACTIVE replicas than a quorum`;
+  } else {
+    const o=ownerOfPartition(pts,key);
+    if(!o){ s+="no ACTIVE partition"; }
+    else{ s+=`first token > key belongs to ${pts[firstGreater(pts,key)].n.name} (${pts[firstGreater(pts,key)].n.state})\n`;
+      if(o.skipped>0) s+=`walked past ${o.skipped} token(s) of non-active partitions\n`;
+      s+=`write goes to Kafka partition ${o.n.id}, replicated by Kafka\n`;
+      const up=o.n.owners.filter(x=>x.up); s+= up.length? `a querier reads from ${up[0].name} (quorum of 1; ${up.length} of ${o.n.owners.length} owners up)` : `ALL OWNERS DOWN: writes still land in Kafka, but recent data for this key is unreadable until an owner returns`; }
+  }
+  p.textContent=s;
+}
+document.getElementById("series").oninput=()=>{ S.probeManual=false; render(); };
+document.getElementById("tenant").oninput=()=>{ S.probeManual=false; render(); };
+function setMode(m){ S.mode=m; S.lastDiff=null; S.lastMsg="No change yet."; document.getElementById("tabHash").classList.toggle("on",m==="hash"); document.getElementById("tabPart").classList.toggle("on",m==="part"); render(); }
+document.getElementById("tabHash").onclick=()=>setMode("hash");
+document.getElementById("tabPart").onclick=()=>setMode("part");
+window.__ring={S, seriesHash, render};
+initState(); render();
+})();
+</script>
+</body>
+</html>

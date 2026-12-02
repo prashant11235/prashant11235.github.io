@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any, Callable
 
@@ -114,11 +115,19 @@ def _highlight_code(code: str, info: str) -> str:
             lexer = get_lexer_by_name(lang)
         except ClassNotFound:
             lexer = None
+    label = f' data-lang="{html.escape(lang.lower())}"' if lang else ""
+    shown = html.escape(lang.lower()) if lang else "text"
+    bar = (
+        f'<div class="code-bar"><span class="code-lang">{shown}</span>'
+        '<button class="code-copy" type="button" aria-label="Copy code to clipboard">Copy</button></div>'
+    )
     if lexer is None:
         escaped = html.escape(code)
-        return f'<pre class="code"><code>{escaped}</code></pre>\n'
-    formatter = HtmlFormatter(cssclass="highlight", nowrap=False)
-    return highlight(code, lexer, formatter)
+        inner = f'<div class="highlight"><pre tabindex="0"><code>{escaped}</code></pre></div>'
+    else:
+        formatter = HtmlFormatter(cssclass="highlight", nowrap=False)
+        inner = highlight(code, lexer, formatter).replace("<pre>", '<pre tabindex="0">', 1)
+    return f'<div class="code-block"{label}>{bar}{inner}</div>\n'
 
 
 def _parse_callout(info: str, body: str) -> str:
@@ -154,12 +163,15 @@ def _render_embed_three(spec: dict[str, Any], base_url: str) -> str:
     height = int(spec.get("height") or 420)
     title = str(spec.get("title") or "Embedded scene")
     href = urljoin(base_url, "/" + str(src).lstrip("/"))
+    caption = (
+        f'<div class="embed-caption"><span class="embed-kind">Interactive</span> '
+        f"{html.escape(title)}</div>"
+    )
     return (
-        f'<div class="embed embed-three">'
+        f'<figure class="embed embed-three">'
         f'<iframe src="{html.escape(href)}" title="{html.escape(title)}" '
-        f'height="{height}" loading="lazy" '
-        f'sandbox="allow-scripts allow-same-origin"></iframe>'
-        f"</div>\n"
+        f'height="{height}" loading="lazy" data-embed></iframe>'
+        f"{caption}</figure>\n"
     )
 
 
@@ -203,6 +215,8 @@ def _render_embed_svg(
 
 EMBED_RENDERERS: dict[str, Callable[..., str]] = {
     "three": lambda spec, base_url, root: _render_embed_three(spec, base_url),
+    # Any self-contained page under static/ (SVG, canvas, Three.js) is embedded the same way.
+    "iframe": lambda spec, base_url, root: _render_embed_three(spec, base_url),
     "svg": lambda spec, base_url, root: _render_embed_svg(spec, base_url, root=root),
 }
 
@@ -247,6 +261,19 @@ def _restore_blocks(
     return html_text
 
 
+def _wrap_tables(html_text: str) -> str:
+    """Let wide tables scroll sideways inside the column, keyboard-reachable."""
+    return re.sub(
+        r"<table\b(.*?)</table>",
+        lambda m: (
+            '<div class="table-wrap" role="region" aria-label="Table" tabindex="0">'
+            f"<table{m.group(1)}</table></div>"
+        ),
+        html_text,
+        flags=re.DOTALL,
+    )
+
+
 def _wrap_figures(html_text: str) -> str:
     """Turn consecutive img + Figure: caption paragraph into <figure>."""
     counter = 0
@@ -272,8 +299,40 @@ def _wrap_figures(html_text: str) -> str:
     return pattern.sub(repl, html_text)
 
 
-def _rewrite_img_srcs(html_text: str, base_url: str, media_prefix: str) -> str:
-    """Rewrite relative image src attributes to use base_url + media path."""
+def _image_size(path: Path) -> tuple[int, int] | None:
+    """Intrinsic size of a local PNG or SVG, to reserve space and avoid layout shift."""
+    try:
+        if path.suffix.lower() == ".png":
+            head = path.read_bytes()[:32]
+            if head[:8] == b"\x89PNG\r\n\x1a\n":
+                return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+        elif path.suffix.lower() == ".svg":
+            text = path.read_text(encoding="utf-8")[:2000]
+            m = re.search(r'viewBox="\s*[-\d.]+[ ,]+[-\d.]+[ ,]+([\d.]+)[ ,]+([\d.]+)"', text)
+            if m:
+                return round(float(m.group(1))), round(float(m.group(2)))
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _rewrite_img_srcs(
+    html_text: str,
+    base_url: str,
+    media_prefix: str,
+    *,
+    root: Path | None = None,
+    dark_invert: list[str] | None = None,
+    dark_keep: list[str] | None = None,
+) -> str:
+    """Rewrite relative image src attributes to use base_url + media path.
+
+    Also adds lazy loading, intrinsic width/height, and a dark-invert class for
+    line-art images whose white background would glare in the dark theme.
+    """
+    root = root or Path(".")
+    dark_invert = dark_invert or []
+    dark_keep = dark_keep or []
 
     def repl(m: re.Match[str]) -> str:
         prefix = m.group(1)
@@ -283,16 +342,29 @@ def _rewrite_img_srcs(html_text: str, base_url: str, media_prefix: str) -> str:
             return m.group(0)
         # Paths like media/foo.svg or ../media/foo.svg or just foo.svg
         name = Path(src).name
+        rel = None
         # If already looks like /media/ or media/
         if "media/" in src.replace("\\", "/"):
             # Keep the media/... tail
             tail = src[src.replace("\\", "/").find("media/") :]
-            new_src = urljoin(base_url, "/" + tail.lstrip("/"))
+            rel = tail.lstrip("/")
+            new_src = urljoin(base_url, "/" + rel)
         elif src.startswith("/"):
             new_src = urljoin(base_url, src)
         else:
+            rel = f"{media_prefix.strip('/')}/{name}"
             new_src = urljoin(base_url, f"{media_prefix}/{name}")
-        return f"{prefix}{new_src}{suffix}"
+        extra = ' loading="lazy" decoding="async"'
+        if rel:
+            local = root / "content" / rel
+            size = _image_size(local)
+            if size:
+                extra += f' width="{size[0]}" height="{size[1]}"'
+            if any(fnmatch(rel, g) for g in dark_invert) and not any(
+                fnmatch(rel, g) for g in dark_keep
+            ):
+                extra += ' class="dark-invert"'
+        return f"{prefix}{new_src}{suffix}{extra}"
 
     return re.sub(r'(<img\b[^>]*\bsrc=")([^"]+)(")', repl, html_text)
 
@@ -325,12 +397,17 @@ def add_heading_ids_and_toc(html_text: str) -> tuple[str, list[dict[str, Any]], 
             h3_n += 1
             number = f"{h2_n}.{h3_n}"
 
-        headings.append({"level": tag, "id": hid, "text": plain, "number": number})
+        headings.append(
+            {"level": tag, "id": hid, "text": html.unescape(plain), "number": number}
+        )
         # Drop any existing id; keep other attrs; always emit a clean id.
         other = re.sub(r'\s*id="[^"]*"', '', attrs or "")
         other = other.strip()
         attr_str = f' id="{hid}"' + (f" {other}" if other else "")
-        return f"<{tag}{attr_str}>{inner}</{tag}>"
+        label = html.escape("Link to this section: " + html.unescape(plain), quote=True)
+        anchor = f'<a class="anchor" href="#{hid}" aria-label="{label}">#</a>'
+        num = f'<span class="header-section-number">{number}</span> '
+        return f"<{tag}{attr_str}>{num}{inner}{anchor}</{tag}>"
 
     html_text = re.sub(
         r"<(h[23])(\s[^>]*)?>(.*?)</\1>",
@@ -351,10 +428,15 @@ def add_heading_ids_and_toc(html_text: str) -> tuple[str, list[dict[str, Any]], 
             f'<span class="toc-num">{html.escape(h["number"])}</span> '
             f'{html.escape(h["text"])}</a></li>'
         )
+    # <details open> keeps the full list visible without JavaScript. site.js closes it
+    # on narrow screens and keeps it open on wide ones.
     toc = (
         '<nav class="toc" aria-label="On this page">'
-        "<h2>On this page</h2>"
+        '<details class="toc-details" open>'
+        '<summary><span class="toc-summary-label">On this page</span>'
+        '<span class="toc-current" aria-hidden="true"></span></summary>'
         f'<ol class="toc-list">{"".join(items)}</ol>'
+        "</details>"
         "</nav>"
     )
     return html_text, headings, toc
@@ -366,6 +448,8 @@ def render_markdown(
     base_url: str = "",
     root: Path | None = None,
     media_prefix: str = "/media",
+    dark_invert: list[str] | None = None,
+    dark_keep: list[str] | None = None,
 ) -> tuple[str, list[dict[str, Any]], str]:
     """Convert markdown source to HTML.
 
@@ -387,7 +471,15 @@ def render_markdown(
     html_body = _restore_blocks(html_body, blocks, base_url, root)
     html_body = _restore_math(html_body, math_chunks)
     html_body = _wrap_figures(html_body)
-    html_body = _rewrite_img_srcs(html_body, base_url, media_prefix)
+    html_body = _rewrite_img_srcs(
+        html_body,
+        base_url,
+        media_prefix,
+        root=root,
+        dark_invert=dark_invert,
+        dark_keep=dark_keep,
+    )
+    html_body = _wrap_tables(html_body)
     html_body, headings, toc = add_heading_ids_and_toc(html_body)
     return html_body, headings, toc
 

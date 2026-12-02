@@ -3,6 +3,8 @@ title: "When a Scan Is Not Enough: Materialized Cubes in ClickHouse"
 subtitle: "A ClickHouse server can read 3.4 million rows, group them by day, and count the distinct users in about 100 milliseconds."
 description: "When scan-oriented queries break down, how materialized OLAP cubes win, and how ClickHouse supports them."
 date: 2026-12-02
+tags: [clickhouse, databases, analytics, performance]
+popular: true
 ---
 
 A ClickHouse server can read 3.4 million rows, group them by day, and count the distinct users in about 100 milliseconds. That is one dashboard panel for one large tenant on the test table used in this post. The same machine, with eight cores, sustains about 190 queries per second of a mixed dashboard workload built from queries like it. A thousand open dashboards with six panels each, refreshing every 30 seconds, ask for 200 queries per second.

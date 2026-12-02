@@ -65,6 +65,13 @@ def format_date(d: date | None) -> str:
     return f"{months[d.month - 1]} {d.day}, {d.year}"
 
 
+def format_date_short(d: date | None) -> str:
+    if d is None:
+        return ""
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    return f"{months[d.month - 1]} {d.day}, {d.year}"
+
+
 def format_date_iso(d: date | None) -> str:
     if d is None:
         return ""
@@ -89,28 +96,135 @@ def nav_html(nav: list[dict[str, Any]], base_url: str, current: str = "") -> str
     return "\n".join(parts)
 
 
-def social_html(social: list[dict[str, Any]], base_url: str) -> str:
+LINKEDIN_ICON = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="18" height="18" '
+    'aria-hidden="true" fill="currentColor"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 '
+    ".513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854V1.146zm4.943 "
+    "12.248V6.169H2.542v7.225h2.401zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342"
+    "-1.248-.822 0-1.359.54-1.359 1.248 0 .694.521 1.248 1.327 1.248h.016zm4.908 8.212V9.359c0-.216.016"
+    "-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184"
+    '-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016a5.54 5.54 0 0 1 .016-.025V6.169h-2.4c.03'
+    '.678 0 7.225 0 7.225h2.4z"/></svg>'
+)
+
+
+def social_items(site: dict[str, Any]) -> list[dict[str, Any]]:
+    """Social entries in a fixed order, from the normalized config."""
+    social = site.get("social") or {}
+    order = ["linkedin", "github", "patreon", "rss"]
+    keys = [k for k in order if k in social] + [k for k in social if k not in order]
+    return [social[k] for k in keys if social[k].get("url")]
+
+
+def social_html(site: dict[str, Any], base_url: str) -> str:
+    """Icon links for the header. Patreon is shown as text elsewhere, so it is skipped here."""
+    icons = {"github": GITHUB_ICON, "rss": RSS_ICON, "linkedin": LINKEDIN_ICON}
     parts = []
-    icons = {"github": GITHUB_ICON, "rss": RSS_ICON}
-    for item in social:
-        title = html.escape(str(item.get("title") or ""))
-        href = urljoin(base_url, str(item.get("href") or "#"))
-        icon = str(item.get("icon") or "").lower()
-        svg = icons.get(icon, "")
+    for item in social_items(site):
+        if item["key"] not in icons:
+            continue
+        href = html.escape(urljoin(base_url, item["url"]))
+        title = item["title"] + (" (placeholder link)" if item["placeholder"] else "")
+        cls = "social-link is-placeholder" if item["placeholder"] else "social-link"
+        ext = "" if item["key"] == "rss" else ' rel="noopener"'
         parts.append(
-            f'<a class="social-link" href="{html.escape(href)}" '
-            f'title="{title}" aria-label="{title}">{svg}</a>'
+            f'<a class="{cls}" href="{href}" title="{html.escape(title)}" '
+            f'aria-label="{html.escape(title)}"{ext}>{icons[item["key"]]}</a>'
         )
     return "\n".join(parts)
 
 
-def post_list_html(posts: list[Any], base_url: str) -> str:
+def patreon_link_html(site: dict[str, Any], cls: str = "nav-patreon") -> str:
+    item = (site.get("social") or {}).get("patreon")
+    if not item or not item.get("url"):
+        return ""
+    placeholder = item["placeholder"]
+    extra = " is-placeholder" if placeholder else ""
+    title = ' title="Placeholder link. Set social.patreon in config/site.yaml."' if placeholder else ""
+    badge = '<span class="placeholder-badge">placeholder</span>' if placeholder else ""
+    return (
+        f'<a class="{cls}{extra}" href="{html.escape(item["url"])}" rel="noopener"{title}>'
+        f"<span>Patreon</span>{badge}</a>"
+    )
+
+
+def footer_links_html(site: dict[str, Any], base_url: str) -> str:
+    parts = []
+    for item in social_items(site):
+        href = html.escape(urljoin(base_url, item["url"]))
+        badge = ' <span class="placeholder-badge">placeholder</span>' if item["placeholder"] else ""
+        parts.append(f'<a href="{href}" rel="noopener">{html.escape(item["title"])}</a>{badge}')
+    return " ".join(f"<span class=\"footer-link\">{p}</span>" for p in parts)
+
+
+def reading_minutes(html_body: str) -> int:
+    """Estimate reading time. Prose counts in full, code at a quarter, diagrams add a pause."""
+    code_blocks = re.findall(r'<div class="code-block".*?</pre></div>\s*</div>', html_body, flags=re.DOTALL)
+    rest = html_body
+    code_words = 0
+    for block in code_blocks:
+        rest = rest.replace(block, " ")
+        code_words += len(re.sub(r"<[^>]+>", " ", block).split())
+    prose_words = len(re.sub(r"<[^>]+>", " ", rest).split())
+    pauses = html_body.count("<figure") + html_body.count('class="mermaid"')
+    seconds = prose_words / 230 * 60 + code_words / 230 * 60 * 0.25 + pauses * 12
+    return max(1, round(seconds / 60))
+
+
+def tags_of(doc: Any) -> list[str]:
+    """Tags from front matter: a YAML list or a comma separated string."""
+    raw = doc.meta.get("tags") or []
+    if isinstance(raw, str):
+        raw = [t for t in raw.split(",")]
+    seen: list[str] = []
+    for t in raw:
+        t = str(t).strip()
+        if t and t.lower() not in [x.lower() for x in seen]:
+            seen.append(t)
+    return seen
+
+
+def tag_slug(tag: str) -> str:
+    slug = re.sub(r"[^\w\s-]", "", tag.lower().strip(), flags=re.UNICODE)
+    return re.sub(r"[\s_]+", "-", slug).strip("-") or "tag"
+
+
+def tag_chips_html(tags: list[str], base_url: str, counts: dict[str, int] | None = None) -> str:
+    if not tags:
+        return ""
+    chips = []
+    for t in tags:
+        href = html.escape(urljoin(base_url, f"/tags/{tag_slug(t)}.html"))
+        count = f'<span class="tag-count">{counts[t]}</span>' if counts and t in counts else ""
+        chips.append(f'<a class="tag" href="{href}">{html.escape(t)}{count}</a>')
+    return f'<ul class="tag-list">' + "".join(f"<li>{c}</li>" for c in chips) + "</ul>"
+
+
+def popular_posts(posts: list[Any], configured: list[str]) -> list[Any]:
+    """Curated, since there are no analytics: slugs from config first, then posts marked popular."""
+    by_slug = {p.slug: p for p in posts}
+    out: list[Any] = []
+    for slug in configured:
+        # Accept the slug with or without the date prefix.
+        post = by_slug.get(str(slug)) or next(
+            (p for p in posts if p.slug.endswith(str(slug))), None
+        )
+        if post and post not in out:
+            out.append(post)
+    for p in posts:
+        if p.meta.get("popular") and p not in out:
+            out.append(p)
+    return out
+
+
+def post_list_html(posts: list[Any], base_url: str, minutes: dict[str, int] | None = None) -> str:
+    minutes = minutes or {}
     parts = ['<ul class="post-list">']
     for p in posts:
         href = urljoin(base_url, f"/posts/{p.slug}.html")
         title = html.escape(p.title)
         desc = html.escape(p.description or "")
-        date_str = format_date(p.date)
+        date_str = format_date_short(p.date)
         date_iso = format_date_iso(p.date)
         parts.append('<li class="post-item">')
         parts.append(
@@ -118,10 +232,32 @@ def post_list_html(posts: list[Any], base_url: str) -> str:
         )
         if desc:
             parts.append(f'<p class="post-item-desc">{desc}</p>')
+        bits = []
         if date_str:
-            parts.append(
-                f'<p class="post-item-date"><time datetime="{date_iso}">{date_str}</time></p>'
-            )
+            bits.append(f'<time class="meta-line" datetime="{date_iso}">{date_str}</time>')
+        if p.slug in minutes:
+            bits.append(f'<span class="meta-line">{minutes[p.slug]} min</span>')
+        if bits:
+            parts.append(f'<p class="post-item-date">{"".join(bits)}</p>')
+        parts.append(tag_chips_html(tags_of(p), base_url))
         parts.append("</li>")
     parts.append("</ul>")
     return "\n".join(parts)
+
+
+def post_nav_html(prev_post: Any | None, next_post: Any | None, base_url: str) -> str:
+    """Older/newer post links shown at the end of an article."""
+    if prev_post is None and next_post is None:
+        return ""
+
+    def link(post: Any, cls: str, label: str) -> str:
+        href = html.escape(urljoin(base_url, f"/posts/{post.slug}.html"))
+        return (
+            f'<a class="{cls}" href="{href}" rel="{"prev" if cls == "post-nav-prev" else "next"}">'
+            f'<span class="post-nav-label">{label}</span>'
+            f'<span class="post-nav-title">{html.escape(post.title)}</span></a>'
+        )
+
+    left = link(prev_post, "post-nav-prev", "Older post") if prev_post else "<span></span>"
+    right = link(next_post, "post-nav-next", "Newer post") if next_post else "<span></span>"
+    return f'<nav class="post-nav" aria-label="More posts">{left}{right}</nav>'

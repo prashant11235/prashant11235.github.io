@@ -1,0 +1,82 @@
+/* Fenced code blocks and syntax colors. Token colors are theme variables, so one
+   stylesheet serves both themes. Class names follow Pygments. */
+
+.code-block {
+  margin: 1.6rem 0;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-code-bg);
+  overflow: hidden;
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+  padding: 0 0.5rem 0 0.9rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.code-copy {
+  display: none;
+  font: inherit;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.18rem 0.55rem;
+  cursor: pointer;
+}
+
+.js .code-copy {
+  display: inline-block;
+}
+
+.code-copy:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.highlight {
+  background: transparent;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  tab-size: 4;
+  color: var(--color-code-text);
+  background: transparent;
+  scrollbar-width: thin;
+}
+
+.code-block pre code {
+  font: inherit;
+  background: none;
+  padding: 0;
+}
+
+.highlight .c, .highlight .c1, .highlight .cm, .highlight .cp, .highlight .cs, .highlight .ch, .highlight .cpf { color: var(--color-tok-comment); font-style: italic; }
+.highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .ow { color: var(--color-tok-keyword); }
+.highlight .kt, .highlight .nc, .highlight .ne, .highlight .nn { color: var(--color-tok-type); }
+.highlight .nf, .highlight .fm, .highlight .nd, .highlight .py { color: var(--color-tok-function); }
+.highlight .nb, .highlight .bp, .highlight .no, .highlight .nl, .highlight .nx { color: var(--color-tok-number); }
+.highlight .nt, .highlight .na, .highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi { color: var(--color-tok-tag); }
+.highlight .s, .highlight .s1, .highlight .s2, .highlight .sa, .highlight .sb, .highlight .sc, .highlight .sd, .highlight .se, .highlight .sh, .highlight .si, .highlight .sr, .highlight .ss, .highlight .sx, .highlight .dl { color: var(--color-tok-string); }
+.highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: var(--color-tok-number); }
+.highlight .gd { background: var(--color-tok-del-bg); }
+.highlight .gi { background: var(--color-tok-add-bg); }
+.highlight .gh, .highlight .gu { color: var(--color-tok-function); font-weight: 600; }
+.highlight .ge { font-style: italic; }
+.highlight .gs { font-weight: 600; }
+.highlight .err { color: inherit; background: none; }

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-autoheight>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where the keys are at each step of envelope encryption</title>
+<script src="../_shared/embed.js"></script>
+<link rel="stylesheet" href="../_shared/embed.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px 16px; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--ui); }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { font: inherit; padding: 5px 14px; border: 0; background: var(--card); color: var(--mute); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+  .ctl { display: inline-flex; gap: 6px; align-items: center; }
+  .ctl button { font: inherit; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .ctl button:hover:not(:disabled) { background: var(--hover); }
+  .ctl button:disabled { opacity: .4; cursor: default; }
+  .dots { display: inline-flex; gap: 5px; margin: 0 4px; }
+  .dots button { width: 11px; height: 11px; padding: 0; border-radius: 50%; border: 1px solid var(--mute); background: transparent; cursor: pointer; }
+  .dots button[aria-current="step"] { background: var(--accent); border-color: var(--accent); }
+  svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+  .lane { fill: var(--card); stroke: var(--line); }
+  .lane-title { fill: var(--mute); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .item { transition: transform .6s ease, opacity .45s ease; }
+  .item rect { stroke-width: 1.5; }
+  .item .t1 { font-size: 13px; font-weight: 600; fill: var(--ink); }
+  .item .t2 { font-size: 10px; fill: var(--mute); }
+  .secret rect { fill: color-mix(in srgb, var(--warn) 16%, var(--card)); stroke: var(--warn); }
+  .safe rect { fill: color-mix(in srgb, var(--accent) 14%, var(--card)); stroke: var(--accent); }
+  .master rect { fill: var(--accent); stroke: var(--accent); }
+  .master .t1 { fill: var(--bg); } .master .t2 { fill: var(--bg); opacity: .85; }
+  .hidden { opacity: 0; pointer-events: none; }
+  .caption { min-height: 4.4em; margin: 10px 0 8px; }
+  .caption b { display: block; font-size: 15px; }
+  .caption span { color: var(--mute); }
+  .facts { display: grid; gap: 6px; font-size: 13.5px; border-top: 1px solid var(--line); padding-top: 9px; }
+  .facts div { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+  .facts .k { color: var(--mute); min-width: 12.5em; }
+  .chip { padding: 0 8px; border-radius: 4px; border: 1px solid var(--line); font-size: 12.5px; }
+  .chip.secret { border-color: var(--warn); color: var(--warn); }
+  .chip.safe { border-color: var(--accent); color: var(--accent); }
+  .verdict { font-weight: 600; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--mute); margin-top: 8px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1.5px solid; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="seg" role="group" aria-label="Flow">
+    <button type="button" id="mWrite" aria-pressed="true">Write a key</button>
+    <button type="button" id="mRead" aria-pressed="false">Read it back</button>
+  </div>
+  <div class="ctl">
+    <button type="button" id="prev" aria-label="Previous step">Back</button>
+    <span class="dots" id="dots" role="group" aria-label="Steps"></span>
+    <button type="button" id="next" aria-label="Next step">Next</button>
+    <button type="button" id="play" aria-label="Play the steps">Play</button>
+  </div>
+</div>
+<svg viewBox="0 0 340 292" role="img" aria-labelledby="svgT">
+  <title id="svgT">Three lanes: application memory, KMS, and a database row. Keys move between them as the flow runs.</title>
+  <g id="lanes"></g>
+  <g id="items"></g>
+</svg>
+<div class="caption" id="caption" aria-live="polite"></div>
+<div class="facts">
+  <div><span class="k">Readable secrets in memory</span><span id="fMem"></span></div>
+  <div><span class="k">A copy of the database holds</span><span id="fDb"></span></div>
+</div>
+<div class="legend"><span><i style="border-color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,var(--card))"></i>usable secret</span><span><i style="border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card))"></i>safe to store</span><span><i style="border-color:var(--accent);background:var(--accent)"></i>key that stays in the KMS</span></div>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  // Rows are lanes, slots run left to right.
+  var ROWS = { A: 26, K: 120, D: 214 };
+  var TITLES = { A: "Application memory", K: "KMS or HSM", D: "Database row" };
+  var SLOTX = [8, 118, 228], W = 104, H = 38;
+  var ITEMS = {
+    pt:   { cls: "secret", t1: "API key",     t2: "plaintext" },
+    dek:  { cls: "secret", t1: "DEK",         t2: "plaintext" },
+    kek:  { cls: "master", t1: "KEK",         t2: "never leaves" },
+    ct:   { cls: "safe",   t1: "Ciphertext",  t2: "nonce + tag" },
+    wdek: { cls: "safe",   t1: "Wrapped DEK", t2: "under the KEK" },
+    ct2:  { cls: "safe",   t1: "Ciphertext",  t2: "nonce + tag" },
+    wdek2:{ cls: "safe",   t1: "Wrapped DEK", t2: "under the KEK" }
+  };
+  var FLOWS = {
+    write: [
+      { h: "The application holds the plaintext API key", d: "The KEK sits in the KMS. The database row does not exist yet.",
+        s: { pt: "A0", kek: "K0" } },
+      { h: "Generate a random DEK in memory", d: "A new DEK for this record. It is a readable secret, so it lives only in memory.",
+        s: { pt: "A0", dek: "A1", kek: "K0" } },
+      { h: "Encrypt the API key locally with AES-256-GCM", d: "The DEK and the associated data (tenant id and record id) produce the nonce, ciphertext and tag.",
+        s: { pt: "A0", dek: "A1", ct: "A2", kek: "K0" } },
+      { h: "Ask the KMS to wrap the DEK", d: "Only the small DEK is sent. The KEK stays in the KMS, which returns the DEK encrypted under it.",
+        s: { pt: "A0", dek: "K1", ct: "A2", kek: "K0", wdek: "K2" } },
+      { h: "Keep the wrapped DEK, discard the plaintext", d: "The plaintext DEK and API key are removed from memory. Only safe-to-store items remain.",
+        s: { ct: "A2", wdek: "A1", kek: "K0" } },
+      { h: "Store the wrapped DEK, nonce, ciphertext and tag", d: "The row can now be replicated and backed up. Without the KEK nobody can recover the API key from it.",
+        s: { ct: "D1", wdek: "D0", kek: "K0" } }
+    ],
+    read: [
+      { h: "The row is stored, the KEK is in the KMS", d: "The application holds nothing readable.",
+        s: { ct: "D1", wdek: "D0", kek: "K0" } },
+      { h: "Load the row", d: "The application reads the wrapped DEK, nonce, ciphertext and tag. They are still safe to hold.",
+        s: { ct: "D1", wdek: "D0", ct2: "A1", wdek2: "A0", kek: "K0" } },
+      { h: "Send the wrapped DEK to the KMS", d: "The call carries the same associated data. The KMS can authorize it and write it to its audit log.",
+        s: { ct: "D1", wdek: "D0", ct2: "A1", wdek2: "K1", kek: "K0" } },
+      { h: "The KMS unwraps it with the KEK", d: "The plaintext DEK comes into existence. This call is the point where access can be limited, logged and rate limited.",
+        s: { ct: "D1", wdek: "D0", ct2: "A1", dek: "K1", kek: "K0" } },
+      { h: "Decrypt the API key locally", d: "The DEK returns to the application, and AES-GCM checks the tag against the associated data before it releases the plaintext.",
+        s: { ct: "D1", wdek: "D0", ct2: "A1", dek: "A2", pt: "A0", kek: "K0" } },
+      { h: "Use the key, then discard the DEK", d: "The plaintext API key is used for the outbound request and dropped. The row in the database never changed.",
+        s: { ct: "D1", wdek: "D0", kek: "K0", pt: "A0" } }
+    ]
+  };
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var lanes = document.getElementById("lanes"), items = document.getElementById("items");
+  function el(tag, attrs, parent, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (parent || lanes).appendChild(e); return e; }
+  Object.keys(ROWS).forEach(function (r) {
+    el("rect", { class: "lane", x: 0, y: ROWS[r] - 20, width: 340, height: 78, rx: 8 });
+    el("text", { class: "lane-title", x: 10, y: ROWS[r] - 7 }, lanes, TITLES[r]);
+  });
+  var nodes = {};
+  Object.keys(ITEMS).forEach(function (id) {
+    var it = ITEMS[id];
+    var g = el("g", { class: "item hidden " + it.cls }, items);
+    el("rect", { width: W, height: H, rx: 6 }, g);
+    el("text", { class: "t1", x: W / 2, y: 16, "text-anchor": "middle" }, g, it.t1);
+    el("text", { class: "t2", x: W / 2, y: 30, "text-anchor": "middle" }, g, it.t2);
+    g.style.transform = "translate(" + SLOTX[0] + "px," + ROWS.A + "px)";
+    nodes[id] = { g: g, placed: false };
+  });
+  var flow = "write", step = 0, timer = null;
+  var dots = document.getElementById("dots");
+  function mkDots() {
+    dots.innerHTML = "";
+    FLOWS[flow].forEach(function (_, i) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Step " + (i + 1));
+      b.addEventListener("click", function () { stop(); go(i); }); dots.appendChild(b);
+    });
+  }
+  function names(ids) { return ids.map(function (id) { return ITEMS[id].t1; }); }
+  function chips(list, cls) { return list.length ? list.map(function (n) { return '<span class="chip ' + cls + '">' + n + "</span>"; }).join(" ") : '<span class="chip">none</span>'; }
+  function go(i) {
+    step = Math.max(0, Math.min(FLOWS[flow].length - 1, i));
+    var st = FLOWS[flow][step];
+    Object.keys(nodes).forEach(function (id) {
+      var n = nodes[id], pos = st.s[id];
+      if (!pos) { n.g.classList.add("hidden"); return; }
+      var x = SLOTX[+pos[1]], y = ROWS[pos[0]];
+      if (!n.placed) { n.g.style.transition = "none"; }
+      n.g.style.transform = "translate(" + x + "px," + y + "px)";
+      if (!n.placed) { void n.g.getBoundingClientRect(); n.g.style.transition = ""; n.placed = true; }
+      n.g.classList.remove("hidden");
+    });
+    Object.keys(nodes).forEach(function (id) { if (!st.s[id]) nodes[id].placed = false; });
+    var mem = Object.keys(st.s).filter(function (id) { return ITEMS[id].cls === "secret"; });
+    var db = Object.keys(st.s).filter(function (id) { return st.s[id][0] === "D"; });
+    document.getElementById("caption").innerHTML = "<b>" + (step + 1) + ". " + st.h + "</b><span>" + st.d + "</span>";
+    document.getElementById("fMem").innerHTML = chips(names(mem), "secret");
+    document.getElementById("fDb").innerHTML = db.length ? chips(names(db), "safe") + ' <span class="verdict">Cannot be opened without the KEK.</span>' : '<span class="chip">an empty row</span>';
+    Array.prototype.forEach.call(dots.children, function (b, k) { if (k === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === FLOWS[flow].length - 1;
+  }
+  function setFlow(f) {
+    stop(); flow = f;
+    document.getElementById("mWrite").setAttribute("aria-pressed", f === "write");
+    document.getElementById("mRead").setAttribute("aria-pressed", f === "read");
+    Object.keys(nodes).forEach(function (id) { nodes[id].placed = false; });
+    mkDots(); go(0);
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; document.getElementById("play").textContent = "Play"; } }
+  document.getElementById("play").addEventListener("click", function () {
+    if (timer) { stop(); return; }
+    if (step === FLOWS[flow].length - 1) go(0);
+    this.textContent = "Pause";
+    timer = setInterval(function () { if (step >= FLOWS[flow].length - 1) stop(); else go(step + 1); }, reduce ? 2600 : 2200);
+  });
+  document.getElementById("next").addEventListener("click", function () { stop(); go(step + 1); });
+  document.getElementById("prev").addEventListener("click", function () { stop(); go(step - 1); });
+  document.getElementById("mWrite").addEventListener("click", function () { setFlow("write"); });
+  document.getElementById("mRead").addEventListener("click", function () { setFlow("read"); });
+  setFlow("write");
+})();
+</script>
+</body>
+</html>

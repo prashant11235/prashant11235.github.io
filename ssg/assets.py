@@ -43,45 +43,59 @@ def write_nojekyll(site_dir: Path) -> None:
     (site_dir / ".nojekyll").write_text("", encoding="utf-8")
 
 
-def theme_to_css_vars(theme: dict[str, Any]) -> str:
-    """Map theme.yaml keys to --token CSS custom properties."""
-    mapping = {
-        "font_body": "--font-body",
-        "font_mono": "--font-mono",
-        "font_size_root": "--font-size-root",
-        "font_weight_normal": "--font-weight-normal",
-        "font_weight_bold": "--font-weight-bold",
-        "line_height": "--line-height",
-        "color_bg": "--color-bg",
-        "color_text": "--color-text",
-        "color_muted": "--color-muted",
-        "color_link": "--color-link",
-        "color_border": "--color-border",
-        "color_nav_bg": "--color-nav-bg",
-        "color_nav_text": "--color-nav-text",
-        "color_nav_muted": "--color-nav-muted",
-        "color_code_bg": "--color-code-bg",
-        "color_code_inline_bg": "--color-code-inline-bg",
-        "color_callout_note_border": "--color-callout-note-border",
-        "color_callout_note_bg": "--color-callout-note-bg",
-        "color_callout_important_border": "--color-callout-important-border",
-        "color_callout_important_bg": "--color-callout-important-bg",
-        "color_callout_warning_border": "--color-callout-warning-border",
-        "color_callout_warning_bg": "--color-callout-warning-bg",
-        "content_width": "--content-width",
-        "toc_width": "--toc-width",
-        "page_padding": "--page-padding",
-        "nav_height": "--nav-height",
-        "max_page_width": "--max-page-width",
-    }
-    lines = [
-        "/* Generated from theme/theme.yaml — do not edit by hand. */",
-        ":root {",
+_SHARED_TOKENS = {
+    "font_body": "--font-body",
+    "font_ui": "--font-ui",
+    "font_mono": "--font-mono",
+    "font_size_root": "--font-size-root",
+    "font_size_body": "--font-size-body",
+    "font_weight_normal": "--font-weight-normal",
+    "font_weight_bold": "--font-weight-bold",
+    "line_height": "--line-height",
+    "content_width": "--content-width",
+    "toc_width": "--toc-width",
+    "page_padding": "--page-padding",
+    "nav_height": "--nav-height",
+    "max_page_width": "--max-page-width",
+}
+
+
+def _color_lines(colors: dict[str, Any], indent: str) -> list[str]:
+    return [
+        f"{indent}--color-{key.replace('_', '-')}: {value};"
+        for key, value in colors.items()
     ]
-    for key, var in mapping.items():
+
+
+def theme_to_css_vars(theme: dict[str, Any]) -> str:
+    """Map theme.yaml to CSS custom properties.
+
+    Light colors go on :root. Dark colors are emitted twice: once for an explicit
+    data-theme="dark" and once for the system preference, which applies only when
+    the visitor has not chosen a theme (no data-theme attribute), so a page without
+    JavaScript still follows prefers-color-scheme.
+    """
+    lines = ["/* Generated from theme/theme.yaml. Do not edit by hand. */", ":root {"]
+    for key, var in _SHARED_TOKENS.items():
         if key in theme:
             lines.append(f"  {var}: {theme[key]};")
+    lines.extend(_color_lines(theme.get("colors") or {}, "  "))
+    lines.append("  color-scheme: light;")
     lines.append("}")
+    dark = theme.get("colors_dark") or {}
+    if dark:
+        lines.append("")
+        lines.append('@media (prefers-color-scheme: dark) {')
+        lines.append("  :root:not([data-theme]) {")
+        lines.extend(_color_lines(dark, "    "))
+        lines.append("    color-scheme: dark;")
+        lines.append("  }")
+        lines.append("}")
+        lines.append("")
+        lines.append(':root[data-theme="dark"] {')
+        lines.extend(_color_lines(dark, "  "))
+        lines.append("  color-scheme: dark;")
+        lines.append("}")
     lines.append("")
     return "\n".join(lines)
 
@@ -93,7 +107,18 @@ def write_tokens_css(site_dir: Path, theme: dict[str, Any]) -> None:
 
 
 def copy_base_css(root: Path, site_dir: Path) -> None:
-    src = root / "theme" / "css" / "base.css"
+    src_dir = root / "theme" / "css"
     dest_dir = site_dir / "css"
     dest_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dest_dir / "base.css")
+    for src in sorted(src_dir.glob("*.css")):
+        shutil.copy2(src, dest_dir / src.name)
+
+
+def copy_theme_js(root: Path, site_dir: Path) -> None:
+    src_dir = root / "theme" / "js"
+    if not src_dir.is_dir():
+        return
+    dest_dir = site_dir / "js"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for src in sorted(src_dir.glob("*.js")):
+        shutil.copy2(src, dest_dir / src.name)

@@ -1,7 +1,9 @@
 import * as THREE from 'https://esm.sh/three@0.170.0';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf7f7f5);
+const bgFor = (t) => (t === 'dark' ? 0x181b1f : 0xffffff);
+scene.background = new THREE.Color(bgFor(window.__embedTheme()));
+window.addEventListener('embedtheme', (e) => { scene.background = new THREE.Color(bgFor(e.detail)); });
 
 const camera = new THREE.PerspectiveCamera(45, 2, 0.1, 100);
 camera.position.set(2.4, 1.8, 3.2);

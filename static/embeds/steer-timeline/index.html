@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-autoheight>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One task, four ways to interrupt it</title>
+<script src="../_shared/embed.js"></script>
+<link rel="stylesheet" href="../_shared/embed.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px 16px; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--ui); }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { font: inherit; padding: 5px 12px; border: 0; background: var(--card); color: var(--mute); cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+  .seg code { font-family: var(--mono); font-size: 12px; }
+  .scroller { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 600px; height: auto; }
+  .lane { fill: var(--card); stroke: var(--line); }
+  .lane-title { fill: var(--mute); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .axis { stroke: var(--line); }
+  .tick { fill: var(--mute); font-size: 10.5px; }
+  .bar { stroke-width: 1.5; }
+  .bar.model { fill: color-mix(in srgb, var(--accent) 22%, var(--card)); stroke: var(--accent); }
+  .bar.tool { fill: color-mix(in srgb, #2f9e6b 24%, var(--card)); stroke: #2f9e6b; }
+  .bar.killed { fill: color-mix(in srgb, var(--warn) 22%, var(--card)); stroke: var(--warn); }
+  .bar.skip { fill: none; stroke: var(--mute); stroke-dasharray: 4 3; }
+  .bar.wait { fill: none; stroke: var(--warn); stroke-dasharray: 4 3; }
+  .bar.idle { fill: none; stroke: var(--line); stroke-dasharray: 2 3; }
+  .lbl { font-size: 11.5px; fill: var(--ink); }
+  .lbl.m { fill: var(--mute); }
+  .mark { stroke: var(--warn); stroke-width: 2; }
+  .mark-t { fill: var(--warn); font-size: 11.5px; font-weight: 600; }
+  .head { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .55; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  .row button { font: inherit; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .row button:hover { background: var(--hover); }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .caption { margin: 10px 0 6px; min-height: 4.2em; }
+  .caption b { display: block; }
+  .caption span { color: var(--mute); }
+  .readout { font-size: 13.5px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .readout b { color: var(--warn); }
+  .note { font-size: 12px; color: var(--mute); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="seg" role="group" aria-label="Gesture" id="seg">
+    <button type="button" data-s="steer" aria-pressed="true">Steer <code>Enter</code></button>
+    <button type="button" data-s="interrupt" aria-pressed="false">Interrupt <code>Esc</code></button>
+    <button type="button" data-s="redirect" aria-pressed="false">Redirect <code>/now</code></button>
+    <button type="button" data-s="queue" aria-pressed="false">Follow-up <code>/queue</code></button>
+  </div>
+</div>
+<div class="scroller">
+<svg id="svg" viewBox="0 0 720 262" role="img" aria-labelledby="svgT">
+  <title id="svgT">Timeline of the model stream, the running tool, and the message queue while the user sends a message during a tool call.</title>
+</svg>
+</div>
+<div class="row">
+  <button type="button" id="play" aria-label="Replay the timeline">Replay</button>
+  <input type="range" id="scrub" min="0" max="15" step="0.05" value="15" aria-label="Time">
+</div>
+<div class="caption" id="caption" aria-live="polite"></div>
+<div class="readout" id="readout"></div>
+<p class="note">Time units are arbitrary and the timeline is illustrative. It follows the behaviours in the table above, not a measurement.</p>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var X0 = 112, X1 = 698, TMAX = 15;
+  var LANES = [ { id: "model", t: "Model", y: 22 }, { id: "tool", t: "Tools", y: 92 }, { id: "q", t: "Your message", y: 162 } ];
+  var BH = 40;
+  var tx = function (t) { return X0 + (X1 - X0) * t / TMAX; };
+  // Shared start: one reply with two tool calls, then the shell tool runs. The user types at t = 5.
+  var base = [
+    { l: "model", a: 0, b: 3, c: "model", t: "2 tool calls" },
+    { l: "tool", a: 3, b: 5, c: "tool", t: "shell: build" }
+  ];
+  var SC = {
+    steer: {
+      h: "Steer: the message waits for the running tool",
+      d: "The stream is already over. The shell tool finishes, the second call is skipped with a \"Not run\" result, and the steer goes into the history before the next model call.",
+      bars: base.concat([
+        { l: "tool", a: 5, b: 8, c: "tool", t: "" },
+        { l: "tool", a: 8, b: 11, c: "skip", t: "read_file: not run" },
+        { l: "q", a: 5, b: 8, c: "wait", t: "waiting in the queue" },
+        { l: "model", a: 8, b: 11.5, c: "model", t: "reply follows the steer" }
+      ]),
+      marks: [ { t: 5, l: "q", s: "you press Enter" }, { t: 8, l: "q", s: "lands", up: true } ],
+      lands: 8, read: "The message reaches the model at t = 8. It waited <b>3</b> for the tool, which is the t<sub>wait</sub> term in the latency formula."
+    },
+    interrupt: {
+      h: "Interrupt: stop everything and wait",
+      d: "The shell process group is killed (\u2715) and its partial output goes back to the model as a cancelled result. The second call is skipped. The loop then waits, unless steers are already pending.",
+      bars: base.concat([
+        { l: "tool", a: 5, b: 6, c: "killed", t: "\u2715" },
+        { l: "tool", a: 6.2, b: 9.2, c: "skip", t: "read_file: not run" },
+        { l: "model", a: 6, b: 15, c: "idle", t: "no model call: waiting for you" }
+      ]),
+      marks: [ { t: 5, l: "q", s: "you press Esc" } ],
+      lands: null, read: "Nothing is sent to the model. With a steer already typed, Esc would deliver it at t = 5."
+    },
+    redirect: {
+      h: "Redirect: stop and send the new message at once",
+      d: "The tool is killed, the new message becomes the next message in the history, and the model answers it without waiting for anything to finish.",
+      bars: base.concat([
+        { l: "tool", a: 5, b: 6, c: "killed", t: "\u2715" },
+        { l: "tool", a: 6.2, b: 9.2, c: "skip", t: "read_file: not run" },
+        { l: "model", a: 6, b: 9.5, c: "model", t: "reply follows the message" }
+      ]),
+      marks: [ { t: 5, l: "q", s: "you send /now" }, { t: 6, l: "q", s: "lands", up: true } ],
+      lands: 5, read: "The message reaches the model at t = 5. The wait term is <b>0</b>, and the cost is the killed tool call."
+    },
+    queue: {
+      h: "Follow-up: wait for the whole turn",
+      d: "Everything already planned still runs. The message starts a new turn after the current one ends.",
+      bars: base.concat([
+        { l: "tool", a: 5, b: 8, c: "tool", t: "" },
+        { l: "tool", a: 8, b: 9.4, c: "tool", t: "read_file" },
+        { l: "model", a: 9.4, b: 11.8, c: "model", t: "finishes the task" },
+        { l: "q", a: 5, b: 11.8, c: "wait", t: "queued until the turn ends" },
+        { l: "model", a: 11.8, b: 15, c: "model", t: "new turn" }
+      ]),
+      marks: [ { t: 5, l: "q", s: "you press /queue" }, { t: 11.8, l: "q", s: "lands", up: true } ],
+      lands: 11.8, read: "The message reaches the model at t = 11.8 and nothing is lost, but the agent keeps working on the old plan until then."
+    }
+  };
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var svg = document.getElementById("svg"), scrub = document.getElementById("scrub");
+  function el(tag, attrs, parent, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (parent || svg).appendChild(e); return e; }
+  var cur = "steer", dyn = null, head = null, anim = null;
+  function frame() {
+    svg.innerHTML = "";
+    LANES.forEach(function (ln) {
+      el("rect", { class: "lane", x: 0, y: ln.y - 4, width: 720, height: BH + 18, rx: 8 });
+      el("text", { class: "lane-title", x: 10, y: ln.y + BH / 2 + 4 }, svg, ln.t);
+    });
+    for (var t = 0; t <= TMAX; t += 3) {
+      el("line", { class: "axis", x1: tx(t), x2: tx(t), y1: 218, y2: 223 });
+      el("text", { class: "tick", x: tx(t), y: 237, "text-anchor": "middle" }, svg, t);
+    }
+    el("line", { class: "axis", x1: X0, x2: X1, y1: 218, y2: 218 });
+    el("text", { class: "tick", x: X1, y: 254, "text-anchor": "end" }, svg, "time, arbitrary units");
+    dyn = el("g", {});
+    head = el("line", { class: "head", y1: 14, y2: 218 });
+  }
+  function laneY(id) { return LANES.filter(function (l) { return l.id === id; })[0].y; }
+  function draw(t) {
+    var s = SC[cur];
+    dyn.innerHTML = "";
+    s.bars.forEach(function (b) {
+      if (t <= b.a) return;
+      var end = Math.min(t, b.b), w = tx(end) - tx(b.a);
+      el("rect", { class: "bar " + b.c, x: tx(b.a), y: laneY(b.l) + 2, width: Math.max(w, 1), height: BH - 4, rx: 5 }, dyn);
+      if (b.t && w > 34) {
+        var clip = "c" + Math.round(b.a * 10) + b.l;
+        el("text", { class: "lbl" + (b.c === "idle" || b.c === "skip" || b.c === "wait" ? " m" : ""), x: tx(b.a) + 8, y: laneY(b.l) + BH / 2 + 4 }, dyn, w > b.t.length * 6.4 ? b.t : b.t.split(":")[0].split(" ").slice(0, 2).join(" "));
+      }
+    });
+    s.marks.forEach(function (m) {
+      if (t < m.t) return;
+      var y = laneY(m.l);
+      if (!m.up) {
+        el("line", { class: "mark", x1: tx(m.t), x2: tx(m.t), y1: y - 2, y2: y + BH + 2 }, dyn);
+        el("text", { class: "mark-t", x: tx(m.t) - 6, y: y + BH / 2 + 4, "text-anchor": "end" }, dyn, m.s);
+      } else {
+        el("line", { class: "mark", x1: tx(m.t), x2: tx(m.t), y1: y - 2, y2: y + BH + 2 }, dyn);
+        el("text", { class: "mark-t", x: tx(m.t) + 5, y: y + BH - 2 }, dyn, m.s);
+      }
+    });
+    head.setAttribute("x1", tx(t)); head.setAttribute("x2", tx(t));
+    head.style.opacity = t >= TMAX ? 0 : 0.55;
+  }
+  function select(id) {
+    cur = id;
+    Array.prototype.forEach.call(document.querySelectorAll("#seg button"), function (b) { b.setAttribute("aria-pressed", b.dataset.s === id); });
+    var s = SC[id];
+    document.getElementById("caption").innerHTML = "<b>" + s.h + "</b><span>" + s.d + "</span>";
+    document.getElementById("readout").innerHTML = s.read;
+    stop(); scrub.value = TMAX; frame(); draw(TMAX);
+  }
+  function stop() { if (anim) { cancelAnimationFrame(anim); anim = null; } }
+  function play() {
+    stop();
+    if (reduce) { scrub.value = TMAX; draw(TMAX); return; }
+    var t0 = performance.now(), dur = 6500;
+    (function step(now) {
+      var t = Math.min(TMAX, (now - t0) / dur * TMAX);
+      scrub.value = t; draw(t);
+      if (t < TMAX) anim = requestAnimationFrame(step); else anim = null;
+    })(t0);
+  }
+  scrub.addEventListener("input", function () { stop(); draw(+scrub.value); });
+  document.getElementById("play").addEventListener("click", play);
+  Array.prototype.forEach.call(document.querySelectorAll("#seg button"), function (b) {
+    b.addEventListener("click", function () { select(b.dataset.s); });
+  });
+  select("steer");
+})();
+</script>
+</body>
+</html>

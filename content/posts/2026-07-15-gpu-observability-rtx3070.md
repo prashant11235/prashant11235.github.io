@@ -2,7 +2,8 @@
 title: "Observing a Single RTX 3070: What to Measure, How to Collect It, and How to Read the Dashboard"
 subtitle: "A llama-server instance on an RTX 3070 can generate 55 tokens per second in the morning and 38 in the afternoon, while nvidia-smi shows 99% utilization both times."
 description: "What to measure on a single GeForce GPU, how to collect it, and how to design a dashboard that shows each reading against its ceiling."
-date: 2026-12-02
+date: 2026-09-22
+tags: [observability, gpu, monitoring, local-ai]
 ---
 
 Suppose a llama-server instance running a 4-bit 8B model on an RTX 3070 generates 55 tokens per second in the morning and 38 in the afternoon. `nvidia-smi` shows 99% utilization both times. Nothing crashed, no log line complains, and the GPU looks busy. The slowdown could come from heat, a lower power limit, a longer context, memory spilling out of VRAM, a PCIe link that trained at a lower speed, or another process that started using the card. Each of these leaves a different trace, and most of the traces are only visible if something recorded them.

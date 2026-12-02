@@ -1,0 +1,21 @@
+/* Theme tokens and type for embeds. Values match theme/theme.yaml. */
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../../fonts/source-sans-3-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --bg: #ffffff; --card: #ffffff; --ink: #343a40; --mute: #6c757d; --line: #dee2e6;
+  --track: #e9ecef; --hover: #f1f3f5; --accent: #2761e3; --warn: #d9480f;
+  --ui: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #181b1f; --card: #212529; --ink: #dee2e6; --mute: #9aa3ac; --line: #3a4047;
+  --track: #2b3035; --hover: #2b3035; --accent: #6ea8fe; --warn: #ff9a5c;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

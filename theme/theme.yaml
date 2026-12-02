@@ -1,31 +1,105 @@
-# Design tokens. Rebuild after editing — tokens.css is generated from this file.
-# Typography
-font_body: '"Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
-font_mono: 'SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'
-font_size_root: "17px"
+# Design tokens. Typography and layout are shared; colors come in a light and a dark set.
+# build.py turns these into css/tokens.css (:root = light, [data-theme="dark"] and
+# prefers-color-scheme: dark = dark).
+# The look follows a clean Quarto/Bootstrap-style blog: Source Sans, a light grey top bar,
+# a narrow text column with a "On this page" outline on the right, and a blue link color.
+font_body: '"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+font_ui: '"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+font_mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
+font_size_root: "100%"
+font_size_body: "1.0625rem"
 font_weight_normal: "400"
-font_weight_bold: "700"
-line_height: "1.65"
-# Colors
-color_bg: "#ffffff"
-color_text: "#212529"
-color_muted: "#6c757d"
-color_link: "#191918"
-color_border: "#dee2e6"
-color_nav_bg: "#191918"
-color_nav_text: "#f8f9fa"
-color_nav_muted: "#adb5bd"
-color_code_bg: "#f4f4f4"
-color_code_inline_bg: "#f0f0f0"
-color_callout_note_border: "#0d6efd"
-color_callout_note_bg: "#f0f6ff"
-color_callout_important_border: "#6f42c1"
-color_callout_important_bg: "#f6f0ff"
-color_callout_warning_border: "#fd7e14"
-color_callout_warning_bg: "#fff6ec"
-# Layout (content column ~42rem; TOC sits beside it on wide screens)
-content_width: "42rem"
-toc_width: "14rem"
+font_weight_bold: "600"
+line_height: "1.58"
+
+# Layout. The measure is set in ch so it follows the body font (about 74 characters per line).
+content_width: "74ch"
+toc_width: "13.5rem"
 page_padding: "1.25rem"
 nav_height: "3.25rem"
-max_page_width: "64rem"
+max_page_width: "76rem"
+
+colors:
+  bg: "#ffffff"
+  surface: "#f8f9fa"
+  surface_2: "#e9ecef"
+  text: "#343a40"
+  muted: "#5f6870"
+  border: "#dee2e6"
+  border_strong: "#adb5bd"
+  link: "#2761e3"
+  link_hover: "#1b49b0"
+  accent: "#2761e3"
+  accent_soft: "#e7eefc"
+  nav_bg: "#f8f9fa"
+  nav_text: "#545555"
+  code_bg: "#f8f9fa"
+  code_text: "#212529"
+  code_inline_bg: "#eceff2"
+  code_inline_text: "#7d12ba"
+  section_number: "#6d7a86"
+  shadow: "0 1px 2px rgba(33, 37, 41, 0.06), 0 6px 20px rgba(33, 37, 41, 0.08)"
+  callout_note_border: "#2761e3"
+  callout_note_bg: "#eef3fd"
+  callout_important_border: "#7a3fc2"
+  callout_important_bg: "#f4eefb"
+  callout_warning_border: "#b85c00"
+  callout_warning_bg: "#fdf2e4"
+  tok_keyword: "#cf222e"
+  tok_string: "#0a3069"
+  tok_number: "#0550ae"
+  tok_comment: "#5b6570"
+  tok_function: "#8250df"
+  tok_type: "#953800"
+  tok_tag: "#116329"
+  tok_add_bg: "#dafbe1"
+  tok_del_bg: "#ffebe9"
+
+colors_dark:
+  bg: "#181b1f"
+  surface: "#212529"
+  surface_2: "#2b3035"
+  text: "#dee2e6"
+  muted: "#a0a8b0"
+  border: "#343a40"
+  border_strong: "#555d66"
+  link: "#6ea8fe"
+  link_hover: "#9ec5fe"
+  accent: "#6ea8fe"
+  accent_soft: "#1d2b45"
+  nav_bg: "#212529"
+  nav_text: "#c4cad0"
+  code_bg: "#1f2327"
+  code_text: "#d6dae0"
+  code_inline_bg: "#2b3035"
+  code_inline_text: "#d4a8f5"
+  section_number: "#8b97a3"
+  shadow: "0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35)"
+  callout_note_border: "#6ea8fe"
+  callout_note_bg: "#1a2536"
+  callout_important_border: "#b48cf0"
+  callout_important_bg: "#241d33"
+  callout_warning_border: "#e8963c"
+  callout_warning_bg: "#2c2418"
+  tok_keyword: "#ff7b72"
+  tok_string: "#a5d6ff"
+  tok_number: "#79c0ff"
+  tok_comment: "#8b949e"
+  tok_function: "#d2a8ff"
+  tok_type: "#ffa657"
+  tok_tag: "#7ee787"
+  tok_add_bg: "#12301c"
+  tok_del_bg: "#3a1a1c"
+
+# Images that are line art on a white background (diagrams) are inverted in the dark
+# theme so they do not glare. Screenshots and renders stay as they are.
+# Patterns match the path under content/, for example media/post/figure.svg.
+images:
+  dark_invert:
+    - "media/*/*.svg"
+    - "media/*/diagram-*.png"
+    - "media/partition-ring-observability/arch.png"
+    - "media/partition-ring-observability/scalein.png"
+    - "media/partition-ring-observability/states.png"
+  dark_keep:
+    - "media/*/tui-*"

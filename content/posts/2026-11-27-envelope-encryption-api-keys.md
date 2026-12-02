@@ -2,7 +2,8 @@
 title: "Envelope encryption for stored API keys"
 subtitle: "Disk encryption protects a stolen volume. It does not protect an API key from anyone who can query the running database."
 description: "Why encryption at rest is not enough for stored API keys, and how envelope encryption with a KMS-wrapped data key changes the threat model."
-date: 2026-12-02
+date: 2026-11-27
+tags: [security, encryption, kms, databases]
 ---
 
 A typical integration stores a third-party API key in a row in Postgres or MySQL. The volume is encrypted, the managed database advertises encryption at rest, and automatic backups inherit that setting. Those controls are doing real work. They are also easy to over-read. They protect a stolen disk and an unmounted disk image. They do not protect the API key from anyone who can query the running database.
@@ -81,6 +82,15 @@ AWS KMS provides a similar binding for the wrapped DEK itself, called an encrypt
 AES-GCM also requires a unique nonce for each encryption under a given key. A 12-byte random nonce is the usual choice. The nonce is stored with the ciphertext. It is not secret. Reusing a nonce with the same DEK can reveal the XOR of two plaintexts and can undermine the tag. A fresh DEK on every write, as Google Cloud recommends, makes a nonce collision much less likely. A fresh nonce is still required on every encryption.
 
 ## The encrypt and decrypt flows
+
+The widget below steps through a write and a read, and shows at each step where the keys are. Orange items are readable secrets and blue items are safe to store.
+
+```embed
+type: iframe
+src: embeds/envelope-key-wrapping/index.html
+height: 640
+title: Where the keys are at each step of a write and a read
+```
 
 On a write, the application generates a random DEK, encrypts the API key locally, asks the KMS to wrap the DEK under the KEK, discards the plaintext DEK, and stores the wrapped DEK with the nonce, ciphertext, and tag.
 
